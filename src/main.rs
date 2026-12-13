@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! SumCtrl for Linux phones: an offline calculator with exact decimal maths, a unit converter and
+//! work tools, on GTK4/libadwaita. It never goes online.
+
+mod app;
+mod data;
+mod events;
+mod i18n;
+mod rt;
+mod theme;
+mod ui;
+
+use adw::prelude::*;
+use gtk::{gio, glib};
+
+pub const APP_ID: &str = "com.vknxworks.SumCtrl";
+
+const HELP: &str = "Usage: sumctrl [--convert | --tools | --calculate [TEXT] [--replace]]
+
+  --convert            open the Convert tab
+  --tools              open the Tools tab
+  --calculate [TEXT]   work out a sum in a small pop-up, like Calculate in Android's text
+                       selection menu: TEXT, or else the copied (or selected) text
+  --replace            with --calculate: offer Replace, which prints the answer here (for a
+                       script that puts it in place of the selection)
+";
+
+fn main() -> glib::ExitCode {
+    let _ = rt::rt();
+    gio::resources_register_include!("sumctrl.gresource").expect("bundled resources");
+    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
+    app.connect_startup(|app| {
+        app::set(app);
+        events::init();
+        if let Some(display) = gtk::gdk::Display::default() {
+            gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/SumCtrl/icons");
+        }
+        let s = data::settings::load();
+        theme::init("/com/vknxworks/SumCtrl", &s.theme);
+        theme::set_options(s.system_accent, s.reduce_transparency);
+        install_actions(app);
+        // The history and the values are read on worker threads (the keyring may take a moment).
+        data::history::STORE.load();
+        data::values::STORE.load();
+    });
+    app.connect_command_line(|app, cl| {
+        let args: Vec<String> = cl.arguments().iter().skip(1).map(|a| a.to_string_lossy().to_string()).collect();
+        let mut pending = vec![];
+        let mut calculate: Option<Option<String>> = None;
+        let mut replace = false;
+        let mut i = 0;
+        while i < args.len() {
+            match args[i].as_str() {
+                "--convert" => pending.push(ui::window::Pending::Tab("convert")),
+                "--tools" => pending.push(ui::window::Pending::Tab("tools")),
+                "--calculator" => pending.push(ui::window::Pending::Tab("calc")),
+                "--replace" => replace = true,
+                "--calculate" => {
+                    let text = args.get(i + 1).filter(|a| !a.starts_with("--")).cloned();
+                    if text.is_some() {
+                        i += 1;
+                    }
+                    calculate = Some(text);
+                }
+                "--help" | "-h" => {
+                    cl.print_literal(HELP);
+                    return glib::ExitCode::SUCCESS;
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+        if let Some(text) = calculate {
+            ui::calculate::open(app, text, if replace { Some(cl.clone()) } else { None });
+            return glib::ExitCode::SUCCESS;
+        }
+        activate(app, pending);
+        glib::ExitCode::SUCCESS
+    });
+    let args: Vec<String> = std::env::args().collect();
+    app.run_with_args(&args)
+}
+
+fn activate(app: &adw::Application, pending: Vec<ui::window::Pending>) {
+    let w = match ui::window::Window::current() {
+        Some(w) => w,
+        None => {
+            let w = ui::window::Window::new(app);
+            w.start();
+            w
+        }
+    };
+    w.present();
+    for p in pending {
+        w.open(p);
+    }
+}
+
+fn install_actions(app: &adw::Application) {
+    let quit = gio::SimpleAction::new("quit", None);
+    quit.connect_activate(|_, _| {
+        if let Some(a) = app::get() {
+            a.quit();
+        }
+    });
+    app.add_action(&quit);
+    app.set_accels_for_action("app.quit", &["<Ctrl>q"]);
+}

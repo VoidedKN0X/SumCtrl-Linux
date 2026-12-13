@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: GPL-3.0-only
+pub mod calc;
+pub mod calculate;
+pub mod convert;
+pub mod home;
+pub mod lock;
+pub mod programmer;
+pub mod readout;
+pub mod settings;
+pub mod sheets;
+pub mod tools;
+pub mod util;
+pub mod widgets;
+pub mod window;
+pub mod you;

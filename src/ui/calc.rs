@@ -1,0 +1,756 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The calculator (CalcScreen.kt): the sum and its live result at the top, the scientific keys
+//! (folded away by default) and the keypad at the bottom. Finished sums go to History.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::glib;
+
+use crate::data::dec::Dec;
+use crate::data::editor::CalcState;
+use crate::data::engine::{self as en, CalcError};
+use crate::data::numfmt::NumFmt;
+use crate::data::{history, render, settings, values};
+use crate::events::{self, Event};
+use crate::i18n::t;
+use crate::ui::readout::Readout;
+use crate::ui::widgets::*;
+use crate::ui::window::Window;
+
+thread_local! {
+    /// The calculator's line. Kept here so it survives switching tabs and rebuilding the screen.
+    static STATE: RefCell<CalcState> = RefCell::new(CalcState::default());
+    static VIEW: RefCell<Option<CalcView>> = const { RefCell::new(None) };
+}
+
+pub fn state() -> CalcState {
+    STATE.with(|s| s.borrow().clone())
+}
+
+fn set_state(s: CalcState) {
+    STATE.with(|c| c.replace(s));
+    refresh();
+}
+
+/// "Forgot PIN?": the current sum goes too.
+pub fn reset_state() {
+    set_state(CalcState::default());
+}
+
+fn refresh() {
+    if let Some(v) = VIEW.with(|v| v.borrow().clone()) {
+        v.update();
+    }
+}
+
+/// A key press at the cursor (or the end of the line).
+fn press(change: impl Fn(&CalcState) -> CalcState) {
+    crate::app::key_tick();
+    let s = state();
+    set_state(s.edit(change));
+}
+
+/// AC clears the whole line, wherever the cursor is.
+fn clear_all() {
+    crate::app::key_tick();
+    set_state(state().clear());
+}
+
+fn equals() {
+    crate::app::key_tick();
+    let st = settings::load();
+    let cur = state();
+    let (next, result) = cur.equals(st.degrees, &values::lookup());
+    if let Some(r) = result {
+        if st.save_history {
+            history::add(cur.tokens.clone(), r.to_plain_string());
+        }
+    }
+    set_state(next);
+}
+
+#[derive(Clone, Copy)]
+enum MemoryKey {
+    Clear,
+    Recall,
+    Add,
+    Subtract,
+}
+
+fn memory(key: MemoryKey) {
+    crate::app::key_tick();
+    let st = settings::load();
+    match key {
+        MemoryKey::Clear => values::clear_memory(),
+        MemoryKey::Recall => {
+            if values::memory().is_some() {
+                set_state(state().edit(|s| s.constant(en::MEMORY)));
+            }
+        }
+        MemoryKey::Add | MemoryKey::Subtract => {
+            if let Some(v) = state().current_value(st.degrees, &values::lookup()) {
+                values::add_to_memory(&if matches!(key, MemoryKey::Add) { v } else { v.neg() });
+            }
+        }
+    }
+}
+
+pub fn error_text(e: CalcError) -> &'static str {
+    match e {
+        CalcError::Syntax => t("Not a complete sum"),
+        CalcError::DivZero => t("Can't divide by zero"),
+        CalcError::Domain => t("No answer for that"),
+        CalcError::TooBig => t("Number too big"),
+        CalcError::UnknownValue => t("That named value no longer exists"),
+    }
+}
+
+/// The accent colour for the cursor, as the theme shows it.
+fn accent() -> gtk::gdk::RGBA {
+    let sm = adw::StyleManager::default();
+    if settings::load().system_accent {
+        return sm.accent_color_rgba();
+    }
+    if sm.is_dark() { gtk::gdk::RGBA::new(0.655, 0.545, 0.98, 1.0) } else { gtk::gdk::RGBA::new(0.427, 0.157, 0.851, 1.0) }
+}
+
+#[derive(Clone)]
+pub struct CalcView(Rc<Inner>);
+
+struct Inner {
+    win: Window,
+    above: gtk::Label,
+    readout: Readout,
+    cursor_note: gtk::Label,
+    below: gtk::Label,
+    deg_chip: gtk::Button,
+    sci_chip: gtk::Button,
+    sci_icon: gtk::Image,
+    mem_flag: gtk::Label,
+    sci_revealer: gtk::Revealer,
+    sci_grid: gtk::Grid,
+    main_grid: gtk::Grid,
+    portrait: gtk::Box,
+    landscape: gtk::Box,
+    pad: gtk::Box,
+    display: gtk::Box,
+    inverse: Cell<bool>,
+    tab_bar: Cell<bool>,
+    size: Cell<(i32, i32)>,
+    flipped: Cell<bool>,
+    flip_anim: RefCell<Option<adw::TimedAnimation>>,
+    main_keys: RefCell<Vec<gtk::Button>>,
+    sci_keys: RefCell<Vec<gtk::Button>>,
+}
+
+pub struct ViewParts {
+    pub root: gtk::Overlay,
+    pub history_button: gtk::Button,
+    view: CalcView,
+}
+
+impl std::ops::Deref for ViewParts {
+    type Target = CalcView;
+    fn deref(&self) -> &CalcView {
+        &self.view
+    }
+}
+
+impl Clone for ViewParts {
+    fn clone(&self) -> Self {
+        ViewParts { root: self.root.clone(), history_button: self.history_button.clone(), view: self.view.clone() }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Number,
+    Operator,
+    Function,
+    Equals,
+    Clear,
+}
+
+fn key(label_text: &str, kind: Kind, small: bool, description: Option<&str>, on: impl Fn() + 'static) -> gtk::Button {
+    let b = gtk::Button::builder().label(label_text).css_classes(["key"]).hexpand(true).focus_on_click(false).build();
+    b.add_css_class(match kind {
+        Kind::Number => "number",
+        Kind::Operator => "operator",
+        Kind::Function => "function",
+        Kind::Equals => "equals",
+        Kind::Clear => "clear",
+    });
+    if small {
+        b.add_css_class("small");
+    }
+    b.update_property(&[gtk::accessible::Property::Label(description.unwrap_or(label_text))]);
+    if let Some(d) = description {
+        b.set_tooltip_text(Some(d));
+    }
+    b.connect_clicked(move |_| on());
+    b
+}
+
+fn num(d: &'static str) -> gtk::Button {
+    key(d, Kind::Number, false, None, move || press(|s| s.digit(d)))
+}
+
+fn op(o: &'static str) -> gtk::Button {
+    key(o, Kind::Operator, false, None, move || press(|s| s.operator(o)))
+}
+
+fn fn_key(label_text: &str, token: &'static str) -> gtk::Button {
+    key(label_text, Kind::Function, true, None, move || press(|s| s.function(token)))
+}
+
+/// x², x³ and xʸ only follow a number (or a result).
+fn raise(label_text: &str, exponent: Option<&'static str>) -> gtk::Button {
+    key(label_text, Kind::Function, true, None, move || {
+        press(|s| {
+            if !s.evaluated && !en::ends_operand(s.tokens.last().map(|x| x.as_str())) {
+                return s.clone();
+            }
+            let p = s.operator(en::POWER);
+            match exponent {
+                Some(e) => p.digit(e),
+                None => p,
+            }
+        })
+    })
+}
+
+/// 10^( — a new "10" even right after another number, so it reads as 5×10^(…).
+fn power_of_ten(s: &CalcState) -> CalcState {
+    let start = if !s.evaluated && en::ends_operand(s.tokens.last().map(|x| x.as_str())) { s.operator(en::TIMES) } else { s.clone() };
+    start.digit("1").digit("0").operator(en::POWER).open()
+}
+
+fn fill(grid: &gtk::Grid, rows: Vec<Vec<gtk::Button>>) -> Vec<gtk::Button> {
+    while let Some(c) = grid.first_child() {
+        grid.remove(&c);
+    }
+    let mut all = vec![];
+    for (r, row) in rows.into_iter().enumerate() {
+        for (c, b) in row.into_iter().enumerate() {
+            grid.attach(&b, c as i32, r as i32, 1, 1);
+            all.push(b);
+        }
+    }
+    all
+}
+
+fn main_rows(fmt: &NumFmt) -> Vec<Vec<gtk::Button>> {
+    let point = fmt.decimal.to_string();
+    vec![
+        vec![key("AC", Kind::Clear, false, Some(t("Clear all")), clear_all), key("( )", Kind::Operator, false, None, || press(|s| s.bracket())), key("%", Kind::Operator, false, None, || press(|s| s.postfix(en::PERCENT))), op(en::DIVIDE)],
+        vec![num("7"), num("8"), num("9"), op(en::TIMES)],
+        vec![num("4"), num("5"), num("6"), op(en::MINUS)],
+        vec![num("1"), num("2"), num("3"), op(en::PLUS)],
+        vec![key("±", Kind::Number, false, None, || press(|s| s.negate())), num("0"), key(&point, Kind::Number, false, None, || press(|s| s.point())), key("=", Kind::Equals, false, None, equals)],
+    ]
+}
+
+impl CalcView {
+    fn sci_rows(&self) -> Vec<Vec<gtk::Button>> {
+        let inv = self.0.inverse.get();
+        let me = self.clone();
+        let inv_key = key("INV", Kind::Function, true, None, move || {
+            me.0.inverse.set(!me.0.inverse.get());
+            me.rebuild_sci();
+        });
+        if inv {
+            inv_key.add_css_class("active");
+        }
+        let win = self.0.win.clone();
+        vec![
+            vec![inv_key, if inv { fn_key("sin⁻¹", "asin(") } else { fn_key("sin", "sin(") }, if inv { fn_key("cos⁻¹", "acos(") } else { fn_key("cos", "cos(") }, if inv { fn_key("tan⁻¹", "atan(") } else { fn_key("tan", "tan(") }, key("π", Kind::Function, true, None, || press(|s| s.constant(en::PI)))],
+            vec![
+                if inv { key("eˣ", Kind::Function, true, None, || press(|s| s.constant(en::E).operator(en::POWER).open())) } else { fn_key("ln", "ln(") },
+                if inv { key("10ˣ", Kind::Function, true, None, || press(power_of_ten)) } else { fn_key("log", "log(") },
+                fn_key("√", "√("),
+                if inv { raise("x³", Some("3")) } else { raise("x²", Some("2")) },
+                raise("xʸ", None),
+            ],
+            vec![
+                key("(", Kind::Function, true, None, || press(|s| s.open())),
+                key(")", Kind::Function, true, None, || press(|s| s.close())),
+                key("!", Kind::Function, true, None, || press(|s| s.postfix(en::FACTORIAL))),
+                key("e", Kind::Function, true, None, || press(|s| s.constant(en::E))),
+                key("Ans", Kind::Function, true, None, || press(|s| s.constant(en::ANS))),
+            ],
+            // Memory and named values.
+            vec![
+                key("MC", Kind::Function, true, Some(t("Clear memory")), || memory(MemoryKey::Clear)),
+                key("MR", Kind::Function, true, Some(t("Use the memory in the sum")), || memory(MemoryKey::Recall)),
+                key("M+", Kind::Function, true, Some(t("Add to memory")), || memory(MemoryKey::Add)),
+                key("M−", Kind::Function, true, Some(t("Subtract from memory")), || memory(MemoryKey::Subtract)),
+                key("x=", Kind::Function, true, Some(t("Named values")), move || crate::ui::sheets::values_sheet(&win)),
+            ],
+        ]
+    }
+
+    fn rebuild_sci(&self) {
+        let keys = fill(&self.0.sci_grid, self.sci_rows());
+        self.0.sci_keys.replace(keys);
+        self.layout_keys();
+    }
+
+    fn rebuild_main(&self) {
+        let keys = fill(&self.0.main_grid, main_rows(&NumFmt::current()));
+        self.0.main_keys.replace(keys);
+        self.layout_keys();
+    }
+
+    pub fn set_tab_bar(&self, on: bool) {
+        self.0.tab_bar.set(on);
+        self.layout_keys();
+    }
+
+    /// Key sizes from the space there is (CalcScreen's BoxWithConstraints).
+    fn layout_keys(&self) {
+        let (w, h) = self.0.size.get();
+        if w <= 0 || h <= 0 {
+            return;
+        }
+        // What the sum, the result and the DEG/SCI row need at least (Android counts 150 dp).
+        let display_min = self.0.display.measure(gtk::Orientation::Vertical, w).0.max(150) as f64;
+        let (w, h) = (w as f64, h as f64);
+        let sci = settings::load().scientific;
+        let clearance = if self.0.tab_bar.get() { 84.0 } else { 0.0 };
+        let gap = 8.0;
+        let landscape = w > h;
+        let (key_h, sci_h) = if landscape {
+            let avail = (h - (display_min - 60.0).max(90.0) - clearance - 12.0).max(150.0);
+            let kh = ((avail - gap * 4.0) / 5.0).clamp(32.0, 64.0);
+            (kh, kh * 5.0 / 4.0 + gap / 4.0)
+        } else {
+            let key_w = (w.min(640.0) - 32.0 - gap * 3.0) / 4.0;
+            let sci_rows = if sci { 4.0 } else { 0.0 };
+            let avail = h - display_min - clearance - 12.0;
+            let units = 5.0 + sci_rows * 0.62;
+            let gaps = gap * (4.0 + sci_rows);
+            let kh = (key_w * 0.82).min((avail - gaps) / units).max(28.0);
+            (kh, kh * 0.62)
+        };
+        for b in self.0.main_keys.borrow().iter() {
+            b.set_size_request(-1, key_h as i32);
+        }
+        for b in self.0.sci_keys.borrow().iter() {
+            b.set_size_request(-1, sci_h as i32);
+        }
+        // Side by side in landscape: scientific keys on the left, the keypad on the right.
+        let in_landscape = self.0.sci_grid.parent().is_some_and(|p| p == self.0.landscape);
+        if landscape != in_landscape {
+            for g in [self.0.sci_grid.upcast_ref::<gtk::Widget>(), self.0.main_grid.upcast_ref()] {
+                if let Some(p) = g.parent() {
+                    if let Ok(b) = p.clone().downcast::<gtk::Box>() {
+                        b.remove(g);
+                    } else if let Ok(r) = p.downcast::<gtk::Revealer>() {
+                        r.set_child(gtk::Widget::NONE);
+                    }
+                }
+            }
+            if landscape {
+                self.0.sci_grid.set_hexpand(true);
+                self.0.landscape.append(&self.0.sci_grid);
+                self.0.landscape.append(&self.0.main_grid);
+                self.0.pad.remove(&self.0.portrait);
+                self.0.pad.append(&self.0.landscape);
+            } else {
+                self.0.sci_revealer.set_child(Some(&self.0.sci_grid));
+                self.0.portrait.append(&self.0.main_grid);
+                self.0.pad.remove(&self.0.landscape);
+                self.0.pad.append(&self.0.portrait);
+            }
+        }
+        self.0.sci_chip.set_visible(!landscape);
+        self.0.sci_revealer.set_reveal_child(sci);
+        self.0.pad.set_margin_bottom((clearance + 12.0) as i32);
+    }
+
+    /// Shows the state: the line (or the result), the sum above it, the live result or the error.
+    pub fn update(&self) {
+        let st = settings::load();
+        let fmt = NumFmt::from(&st);
+        let s = state();
+        let vals = values::lookup();
+        let preview = s.preview(st.degrees, &vals);
+        let line = if s.evaluated { None } else { Some(render::line(&s.tokens, &fmt)) };
+        let main = line.as_ref().map(|l| l.text.clone()).unwrap_or_else(|| fmt.result(&s.ans));
+        let above = if s.evaluated && !s.previous.is_empty() { Some(format!("{} =", render::tokens(&s.previous, &fmt))) } else { None };
+        self.0.above.set_label(above.as_deref().unwrap_or(""));
+        self.0.above.set_visible(above.is_some());
+        let label = self.0.readout.label();
+        label.set_label(if main.is_empty() { "0" } else { &main });
+        let n = main.chars().count();
+        for c in ["s56", "s46", "s36", "s30", "s26"] {
+            label.remove_css_class(c);
+        }
+        label.add_css_class(match n {
+            0..=9 => "s56",
+            10..=12 => "s46",
+            13..=16 => "s36",
+            17..=24 => "s30",
+            _ => "s26",
+        });
+        if main.is_empty() {
+            label.add_css_class("empty");
+        } else {
+            label.remove_css_class("empty");
+        }
+        let cursor = match (&line, s.cursor) {
+            (Some(l), Some(at)) => Some(l.offset_of(at)),
+            _ => None,
+        };
+        self.0.readout.set_cursor(cursor, accent());
+        self.0.cursor_note.set_visible(s.cursor.is_some());
+        let below = match s.error {
+            // Easter egg: dividing by zero opens a small black hole.
+            Some(CalcError::DivZero) => t("🕳️ You divided by zero. A black hole opened.").to_string(),
+            Some(e) => error_text(e).to_string(),
+            None => preview.as_ref().map(|p| format!("= {}", fmt.result(p))).unwrap_or_default(),
+        };
+        self.0.below.set_label(&below);
+        if s.error.is_some() {
+            self.0.below.add_css_class("error");
+        } else {
+            self.0.below.remove_css_class("error");
+        }
+        self.0.deg_chip.set_label(if st.degrees { t("DEG") } else { t("RAD") });
+        self.0.sci_chip.set_tooltip_text(Some(if st.scientific { t("Hide scientific keys") } else { t("Show scientific keys") }));
+        self.0.sci_icon.set_icon_name(Some(if st.scientific { "sumctrl-expand-more-symbolic" } else { "sumctrl-expand-less-symbolic" }));
+        if st.scientific {
+            self.0.sci_chip.add_css_class("active");
+        } else {
+            self.0.sci_chip.remove_css_class("active");
+        }
+        self.0.mem_flag.set_visible(values::state().memory.is_some());
+        // Easter egg: the classic upside-down calculator words flip the display over.
+        let digits: String = main.chars().filter(|c| c.is_ascii_digit()).collect();
+        let flip = s.evaluated && (digits == "80085" || digits == "5318008");
+        if flip != self.0.flipped.get() {
+            self.0.flipped.set(flip);
+            let r = self.0.readout.clone();
+            let target = adw::CallbackAnimationTarget::new(move |v| r.set_angle(v));
+            if let Some(old) = self.0.flip_anim.take() {
+                old.pause();
+            }
+            let a = adw::TimedAnimation::new(&self.0.readout, self.0.readout.angle(), if flip { 180.0 } else { 0.0 }, 700, target);
+            a.play();
+            self.0.flip_anim.replace(Some(a));
+        }
+        // The sum above the result takes room from the keys.
+        self.layout_keys();
+    }
+
+    /// The text to copy: the result after "=", else the live result.
+    fn copy_text(&self) -> Option<String> {
+        let st = settings::load();
+        let fmt = NumFmt::from(&st);
+        let s = state();
+        if s.evaluated {
+            return Some(fmt.plain(&s.ans));
+        }
+        s.preview(st.degrees, &values::lookup()).map(|p| fmt.plain(&p))
+    }
+}
+
+pub fn view(win: &Window) -> ViewParts {
+    let content = vbox(0);
+    // The display: the sum, the live result, then DEG/RAD, SCI and backspace.
+    let display = vbox(0);
+    display.set_vexpand(true);
+    display.set_margin_start(16);
+    display.set_margin_end(16);
+    let disp = vbox(0);
+    disp.set_vexpand(true);
+    disp.set_valign(gtk::Align::End);
+    disp.set_margin_top(8);
+    disp.set_margin_bottom(8);
+    let above = gtk::Label::builder().xalign(1.0).justify(gtk::Justification::Right).wrap(true).wrap_mode(gtk::pango::WrapMode::Char).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["above-line"]).margin_bottom(4).build();
+    disp.append(&above);
+    let readout = Readout::new();
+    disp.append(&readout);
+    let cursor_note = gtk::Label::builder().label(t("Typing at the cursor. Tap the end of the sum to type at the end again.")).xalign(1.0).justify(gtk::Justification::Right).wrap(true).css_classes(["cursor-note"]).visible(false).build();
+    disp.append(&cursor_note);
+    let below = gtk::Label::builder().xalign(1.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["readout", "s24", "below"]).build();
+    disp.append(&below);
+    display.append(&disp);
+
+    let modes = hbox(8);
+    modes.set_margin_top(8);
+    modes.set_margin_bottom(8);
+    let deg_chip = gtk::Button::builder().label("DEG").css_classes(["mode-chip"]).tooltip_text(t("Switch between degrees and radians")).valign(gtk::Align::Center).build();
+    deg_chip.connect_clicked(|_| {
+        settings::update(|s| s.degrees = !s.degrees);
+        events::emit(Event::Settings);
+    });
+    modes.append(&deg_chip);
+    let sci_chip = gtk::Button::builder().css_classes(["mode-chip"]).valign(gtk::Align::Center).build();
+    let sci_box = hbox(4);
+    sci_box.append(&gtk::Label::new(Some(t("SCI"))));
+    let sci_icon = gtk::Image::from_icon_name("sumctrl-expand-less-symbolic");
+    sci_icon.set_pixel_size(16);
+    sci_icon.add_css_class("dim-label");
+    sci_box.append(&sci_icon);
+    sci_chip.set_child(Some(&sci_box));
+    sci_chip.connect_clicked(|_| {
+        settings::update(|s| s.scientific = !s.scientific);
+        events::emit(Event::Settings);
+    });
+    modes.append(&sci_chip);
+    let mem_flag = gtk::Label::builder().label("M").css_classes(["memory-flag"]).tooltip_text(t("A number is in the memory")).visible(false).build();
+    modes.append(&mem_flag);
+    let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    spacer.set_hexpand(true);
+    modes.append(&spacer);
+    let back = gtk::Button::builder().icon_name("sumctrl-backspace-symbolic").css_classes(["backspace"]).tooltip_text(t("Delete")).valign(gtk::Align::Center).build();
+    back.update_property(&[gtk::accessible::Property::Label(t("Delete"))]);
+    back.connect_clicked(|_| press(|s| s.backspace()));
+    // Long-press it to clear everything.
+    let lp = gtk::GestureLongPress::new();
+    lp.connect_pressed(|g, _, _| {
+        g.set_state(gtk::EventSequenceState::Claimed);
+        clear_all();
+    });
+    back.add_controller(lp);
+    modes.append(&back);
+    display.append(&modes);
+    content.append(&display);
+
+    let sci_grid = gtk::Grid::builder().column_homogeneous(true).row_spacing(8).column_spacing(8).build();
+    let main_grid = gtk::Grid::builder().column_homogeneous(true).row_spacing(8).column_spacing(8).hexpand(true).build();
+    let sci_revealer = gtk::Revealer::builder().transition_type(gtk::RevealerTransitionType::SlideUp).child(&sci_grid).build();
+    let portrait = vbox(0);
+    sci_grid.set_margin_bottom(8);
+    portrait.append(&sci_revealer);
+    portrait.append(&main_grid);
+    let landscape = hbox(16);
+    let pad = vbox(0);
+    pad.set_margin_start(16);
+    pad.set_margin_end(16);
+    pad.append(&portrait);
+    let clamp = adw::Clamp::builder().maximum_size(640).child(&pad).build();
+    content.append(&clamp);
+
+    let root = gtk::Overlay::new();
+    root.set_child(Some(&content));
+    // Only to learn the size there is for the keys.
+    let sizer = gtk::DrawingArea::builder().can_target(false).build();
+    root.add_overlay(&sizer);
+    root.set_measure_overlay(&sizer, false);
+
+    let history_button = square_button("sumctrl-history-symbolic", t("History"), {
+        let w = win.clone();
+        move || crate::ui::sheets::history_sheet(&w)
+    });
+
+    let view = CalcView(Rc::new(Inner {
+        win: win.clone(),
+        above,
+        readout: readout.clone(),
+        cursor_note,
+        below,
+        deg_chip,
+        sci_chip,
+        sci_icon,
+        mem_flag,
+        sci_revealer,
+        sci_grid,
+        main_grid,
+        portrait,
+        landscape,
+        pad,
+        display: display.clone(),
+        inverse: Cell::new(false),
+        tab_bar: Cell::new(true),
+        size: Cell::new((0, 0)),
+        flipped: Cell::new(false),
+        flip_anim: RefCell::new(None),
+        main_keys: RefCell::new(vec![]),
+        sci_keys: RefCell::new(vec![]),
+    }));
+    view.rebuild_main();
+    view.rebuild_sci();
+    {
+        let v = view.clone();
+        sizer.connect_resize(move |_, w, h| {
+            if v.0.size.get() == (w, h) {
+                return;
+            }
+            v.0.size.set((w, h));
+            let v2 = v.clone();
+            glib::idle_add_local_once(move || v2.layout_keys());
+        });
+    }
+    // Tap the sum to put the cursor there; tapping a result makes it editable again.
+    let tap = gtk::GestureClick::new();
+    tap.connect_released(|g, _, x, y| {
+        let Some(r) = g.widget().and_then(|w| w.downcast::<Readout>().ok()) else { return };
+        let s = state();
+        let fmt = NumFmt::current();
+        if s.evaluated {
+            if !s.tokens.is_empty() {
+                crate::app::key_tick();
+                set_state(s.move_cursor(s.tokens.len()));
+            }
+            return;
+        }
+        if s.tokens.is_empty() {
+            return;
+        }
+        let line = render::line(&s.tokens, &fmt);
+        let pos = line.position_at(r.offset_at(x, y));
+        crate::app::key_tick();
+        set_state(s.move_cursor(pos));
+    });
+    readout.add_controller(tap);
+    // Long-press the display to copy the result.
+    let lp = gtk::GestureLongPress::new();
+    {
+        let v = view.clone();
+        lp.connect_pressed(move |g, _, _| {
+            if let Some(text) = v.copy_text() {
+                g.set_state(gtk::EventSequenceState::Claimed);
+                copy(&text);
+                v.0.win.toast(t("Copied to the clipboard"));
+            }
+        });
+    }
+    disp.add_controller(lp);
+    // A hardware keyboard types too, while the calculator shows and no text field has the focus.
+    let keys = gtk::EventControllerKey::new();
+    let root_weak = root.downgrade();
+    keys.connect_key_pressed(move |c, k, _, m| {
+        if m.intersects(gtk::gdk::ModifierType::CONTROL_MASK | gtk::gdk::ModifierType::ALT_MASK) {
+            return glib::Propagation::Proceed;
+        }
+        if root_weak.upgrade().is_none_or(|r| !r.is_mapped()) {
+            return glib::Propagation::Proceed;
+        }
+        let typing = c.widget().and_then(|w| w.downcast::<gtk::Window>().ok()).and_then(|w| gtk::prelude::GtkWindowExt::focus(&w)).is_some_and(|f| f.is::<gtk::Text>() || f.is::<gtk::TextView>());
+        let sheet_open = c.widget().and_then(|w| w.downcast::<adw::ApplicationWindow>().ok()).is_some_and(|w| w.visible_dialog().is_some());
+        if typing || sheet_open {
+            return glib::Propagation::Proceed;
+        }
+        let Some(ch) = k.to_unicode().filter(|c| !c.is_control()) else {
+            return match k {
+                gtk::gdk::Key::BackSpace => {
+                    press(|s| s.backspace());
+                    glib::Propagation::Stop
+                }
+                gtk::gdk::Key::Return | gtk::gdk::Key::KP_Enter => {
+                    equals();
+                    glib::Propagation::Stop
+                }
+                gtk::gdk::Key::Delete => {
+                    clear_all();
+                    glib::Propagation::Stop
+                }
+                _ => glib::Propagation::Proceed,
+            };
+        };
+        match ch {
+            '0'..='9' => {
+                let d: &'static str = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"][ch as usize - '0' as usize];
+                press(move |s| s.digit(d));
+            }
+            '.' | ',' => press(|s| s.point()),
+            '+' => press(|s| s.operator(en::PLUS)),
+            '-' => press(|s| s.operator(en::MINUS)),
+            '*' | 'x' => press(|s| s.operator(en::TIMES)),
+            '/' => press(|s| s.operator(en::DIVIDE)),
+            '^' => press(|s| s.operator(en::POWER)),
+            '%' => press(|s| s.postfix(en::PERCENT)),
+            '!' => press(|s| s.postfix(en::FACTORIAL)),
+            '(' => press(|s| s.open()),
+            ')' => press(|s| s.close()),
+            '=' => equals(),
+            _ => return glib::Propagation::Proceed,
+        }
+        glib::Propagation::Stop
+    });
+    win.widget().add_controller(keys);
+
+    for e in [Event::Settings, Event::Values] {
+        let v = view.clone();
+        let last_fmt = RefCell::new(NumFmt::current());
+        events::on(e, &root, move || {
+            // The decimal key follows the separator setting.
+            let f = NumFmt::current();
+            if *last_fmt.borrow() != f {
+                last_fmt.replace(f);
+                v.rebuild_main();
+            }
+            v.layout_keys();
+            v.update();
+        });
+    }
+    VIEW.with(|c| c.replace(Some(view.clone())));
+    view.update();
+    // For checking on a device: SUMCTRL_KEYS="12+3=" types those keys at start.
+    if let Ok(keys) = std::env::var("SUMCTRL_KEYS") {
+        unsafe { std::env::remove_var("SUMCTRL_KEYS") };
+        glib::timeout_add_local_once(std::time::Duration::from_millis(400), move || type_keys(&keys));
+    }
+    ViewParts { root, history_button, view }
+}
+
+/// Types a test sequence: digits, + - * / ^ % ! ( ) . = ; "s" sin(, "r" √(, "p" π, "n" ±, "<" backspace, "c" AC, "|N" moves the cursor to N.
+fn type_keys(keys: &str) {
+    let mut chars = keys.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '0'..='9' => {
+                let d: &'static str = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"][c as usize - '0' as usize];
+                press(move |s| s.digit(d));
+            }
+            '.' => press(|s| s.point()),
+            '+' => press(|s| s.operator(en::PLUS)),
+            '-' => press(|s| s.operator(en::MINUS)),
+            '*' => press(|s| s.operator(en::TIMES)),
+            '/' => press(|s| s.operator(en::DIVIDE)),
+            '^' => press(|s| s.operator(en::POWER)),
+            '%' => press(|s| s.postfix(en::PERCENT)),
+            '!' => press(|s| s.postfix(en::FACTORIAL)),
+            '(' => press(|s| s.open()),
+            ')' => press(|s| s.close()),
+            's' => press(|s| s.function("sin(")),
+            'r' => press(|s| s.function("√(")),
+            'p' => press(|s| s.constant(en::PI)),
+            'n' => press(|s| s.negate()),
+            '<' => press(|s| s.backspace()),
+            'c' => clear_all(),
+            '=' => equals(),
+            'M' => memory(MemoryKey::Add),
+            '|' => {
+                let mut n = String::new();
+                while let Some(d) = chars.peek().filter(|d| d.is_ascii_digit()) {
+                    n.push(*d);
+                    chars.next();
+                }
+                let s = state();
+                set_state(s.move_cursor(n.parse().unwrap_or(0)));
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Puts a number in at the cursor (a history result).
+pub fn insert(v: &Dec) {
+    set_state(state().edit(|s| s.insert(v)));
+}
+
+/// Puts a named value in at the cursor.
+pub fn insert_value(name: &str) {
+    let tok = en::variable_token(name);
+    set_state(state().edit(|s| s.constant(&tok)));
+}
+
+/// The number the line stands for right now (saving a named value).
+pub fn current_value() -> Option<Dec> {
+    state().current_value(settings::load().degrees, &values::lookup())
+}

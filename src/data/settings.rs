@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! SumCtrl's settings (AppSettings.kt), in ~/.config/sumctrl/settings.json. Enum values use the
+//! Android app's names.
+
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+
+use crate::data::paths;
+
+/// The decimal separator shown on the keypad and in results. Typing always accepts both.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize, Default)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum DecimalSeparator {
+    #[default]
+    Phone,
+    Comma,
+    Point,
+}
+
+impl DecimalSeparator {
+    pub const ALL: [DecimalSeparator; 3] = [DecimalSeparator::Phone, DecimalSeparator::Comma, DecimalSeparator::Point];
+    pub fn name(self) -> &'static str {
+        match self {
+            DecimalSeparator::Phone => "PHONE",
+            DecimalSeparator::Comma => "COMMA",
+            DecimalSeparator::Point => "POINT",
+        }
+    }
+}
+
+/// Seconds away before the app lock asks again; -1 = only when the app restarts.
+pub const LOCK_TIMEOUTS: [i64; 6] = [0, 60, 300, 900, 3600, -1];
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Settings {
+    /// Trig functions in degrees (true) or radians.
+    pub degrees: bool,
+    /// The scientific keys are shown above the keypad.
+    pub scientific: bool,
+    /// A short vibration on every key.
+    pub key_haptics: bool,
+    /// Finished sums are kept in History.
+    pub save_history: bool,
+    pub decimal_separator: DecimalSeparator,
+    /// Thousands grouping in results: 1 234 567.
+    pub group_thousands: bool,
+    /// ISO 4217 currency for the work tools.
+    pub currency: String,
+    /// VAT rate the VAT tool starts with, in percent.
+    pub vat_rate: String,
+    /// Currency tool: from, to, and the rate you typed (1 from = rate to).
+    pub fx_from: String,
+    pub fx_to: String,
+    pub fx_rate: String,
+    pub lock_timeout: i64,
+    /// System, Light, Dark or Black.
+    pub theme: String,
+    /// "Colour from wallpaper": the phone's accent instead of SumCtrl's violet.
+    pub system_accent: bool,
+    pub reduce_transparency: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            degrees: true,
+            scientific: false,
+            key_haptics: true,
+            save_history: true,
+            decimal_separator: DecimalSeparator::Phone,
+            group_thousands: true,
+            currency: "EUR".into(),
+            vat_rate: "21".into(),
+            fx_from: "EUR".into(),
+            fx_to: "USD".into(),
+            fx_rate: String::new(),
+            lock_timeout: 0,
+            theme: "system".into(),
+            system_accent: false,
+            reduce_transparency: false,
+        }
+    }
+}
+
+static CACHE: Mutex<Option<Settings>> = Mutex::new(None);
+
+fn path() -> std::path::PathBuf {
+    paths::config_dir().join("settings.json")
+}
+
+fn code3(c: &str) -> bool {
+    c.len() == 3
+}
+
+pub fn load() -> Settings {
+    let mut c = CACHE.lock().unwrap();
+    if let Some(s) = c.as_ref() {
+        return s.clone();
+    }
+    let mut s: Settings = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let def = Settings::default();
+    if !code3(&s.currency) {
+        s.currency = def.currency.clone();
+    }
+    if s.vat_rate.trim().is_empty() {
+        s.vat_rate = def.vat_rate.clone();
+    }
+    if !code3(&s.fx_from) {
+        s.fx_from = def.fx_from.clone();
+    }
+    if !code3(&s.fx_to) {
+        s.fx_to = def.fx_to.clone();
+    }
+    if !LOCK_TIMEOUTS.contains(&s.lock_timeout) {
+        s.lock_timeout = 0;
+    }
+    *c = Some(s.clone());
+    s
+}
+
+/// Saves a change; returns the settings after it. A failing disk drops the change from the file
+/// but never closes the app.
+pub fn update(f: impl FnOnce(&mut Settings)) -> Settings {
+    let mut s = load();
+    f(&mut s);
+    *CACHE.lock().unwrap() = Some(s.clone());
+    let _ = paths::write_atomic(&path(), &serde_json::to_vec_pretty(&s).unwrap_or_default());
+    s
+}
+
+/// Back to the defaults ("Forgot PIN?").
+pub fn reset() {
+    update(|s| *s = Settings::default());
+}

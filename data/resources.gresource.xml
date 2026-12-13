@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/com/vknxworks/SumCtrl">
+    <file alias="style.css">style.css</file>
+    <file alias="theme-light.css">theme-light.css</file>
+    <file alias="theme-dark.css">theme-dark.css</file>
+    <file alias="icons/scalable/actions/sumctrl-angle-symbolic.svg">icons/scalable/actions/sumctrl-angle-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-backspace-symbolic.svg">icons/scalable/actions/sumctrl-backspace-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-bank-symbolic.svg">icons/scalable/actions/sumctrl-bank-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-bug-symbolic.svg">icons/scalable/actions/sumctrl-bug-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-calculate-symbolic.svg">icons/scalable/actions/sumctrl-calculate-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-calendar-symbolic.svg">icons/scalable/actions/sumctrl-calendar-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-close-symbolic.svg">icons/scalable/actions/sumctrl-close-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-code-symbolic.svg">icons/scalable/actions/sumctrl-code-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-data-object-symbolic.svg">icons/scalable/actions/sumctrl-data-object-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-date-range-symbolic.svg">icons/scalable/actions/sumctrl-date-range-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-delete-sweep-symbolic.svg">icons/scalable/actions/sumctrl-delete-sweep-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-download-symbolic.svg">icons/scalable/actions/sumctrl-download-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-edit-note-symbolic.svg">icons/scalable/actions/sumctrl-edit-note-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-expand-less-symbolic.svg">icons/scalable/actions/sumctrl-expand-less-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-expand-more-symbolic.svg">icons/scalable/actions/sumctrl-expand-more-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-gavel-symbolic.svg">icons/scalable/actions/sumctrl-gavel-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-heart-symbolic.svg">icons/scalable/actions/sumctrl-heart-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-history-symbolic.svg">icons/scalable/actions/sumctrl-history-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-list-numbered-symbolic.svg">icons/scalable/actions/sumctrl-list-numbered-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-offer-symbolic.svg">icons/scalable/actions/sumctrl-offer-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-payments-symbolic.svg">icons/scalable/actions/sumctrl-payments-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-percent-symbolic.svg">icons/scalable/actions/sumctrl-percent-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-phone-symbolic.svg">icons/scalable/actions/sumctrl-phone-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-receipt-symbolic.svg">icons/scalable/actions/sumctrl-receipt-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-restaurant-symbolic.svg">icons/scalable/actions/sumctrl-restaurant-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-save-symbolic.svg">icons/scalable/actions/sumctrl-save-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-straighten-symbolic.svg">icons/scalable/actions/sumctrl-straighten-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-swap-horiz-symbolic.svg">icons/scalable/actions/sumctrl-swap-horiz-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-swap-vert-symbolic.svg">icons/scalable/actions/sumctrl-swap-vert-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-trending-up-symbolic.svg">icons/scalable/actions/sumctrl-trending-up-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-tune-symbolic.svg">icons/scalable/actions/sumctrl-tune-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-upload-symbolic.svg">icons/scalable/actions/sumctrl-upload-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-vibration-symbolic.svg">icons/scalable/actions/sumctrl-vibration-symbolic.svg</file>
+    <file alias="icons/scalable/actions/sumctrl-work-symbolic.svg">icons/scalable/actions/sumctrl-work-symbolic.svg</file>
+  </gresource>
+</gresources>

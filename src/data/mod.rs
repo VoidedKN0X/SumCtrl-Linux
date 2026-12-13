@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: GPL-3.0-only
+pub mod backup;
+pub mod dec;
+pub mod editor;
+pub mod engine;
+pub mod history;
+pub mod keys;
+pub mod lock;
+pub mod numfmt;
+pub mod paths;
+pub mod programmer;
+pub mod render;
+pub mod settings;
+pub mod store;
+pub mod textexpr;
+pub mod units;
+pub mod values;
+pub mod workmath;
+#[cfg(test)]
+mod android_tests;

@@ -1,0 +1,35 @@
+[Desktop Entry]
+Type=Application
+Name=SumCtrl
+GenericName=Calculator
+Comment=Offline calculator, unit converter and work tools
+Exec=sumctrl
+Icon=com.vknxworks.SumCtrl
+Terminal=false
+Categories=Utility;Calculator;GTK;
+Keywords=Calculator;Calc;Sum;Maths;Math;Converter;Units;VAT;Discount;Percent;Loan;Currency;Programmer;Hex;
+StartupNotify=true
+SingleMainWindow=true
+X-Purism-FormFactor=Workstation;Mobile;
+Actions=calculate;convert;tools;
+
+[Desktop Action calculate]
+Name=Calculate copied text
+Name[nl]=Gekopieerde tekst berekenen
+Name[fr]=Calculer le texte copié
+Name[de]=Kopierten Text berechnen
+Exec=sumctrl --calculate
+
+[Desktop Action convert]
+Name=Convert
+Name[nl]=Omrekenen
+Name[fr]=Convertir
+Name[de]=Umrechnen
+Exec=sumctrl --convert
+
+[Desktop Action tools]
+Name=Tools
+Name[nl]=Tools
+Name[fr]=Outils
+Name[de]=Werkzeuge
+Exec=sumctrl --tools
