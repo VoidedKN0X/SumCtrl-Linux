@@ -458,8 +458,8 @@ pub fn view(win: &Window) -> ViewParts {
     // The display: the sum, the live result, then DEG/RAD, SCI and backspace.
     let display = vbox(0);
     display.set_vexpand(true);
-    display.set_margin_start(16);
-    display.set_margin_end(16);
+    display.set_margin_start(20);
+    display.set_margin_end(20);
     let disp = vbox(0);
     disp.set_vexpand(true);
     disp.set_valign(gtk::Align::End);
@@ -525,8 +525,9 @@ pub fn view(win: &Window) -> ViewParts {
     portrait.append(&main_grid);
     let landscape = hbox(16);
     let pad = vbox(0);
-    pad.set_margin_start(16);
-    pad.set_margin_end(16);
+    // Gutter on both sides, as on Android.
+    pad.set_margin_start(20);
+    pad.set_margin_end(20);
     pad.append(&portrait);
     let clamp = adw::Clamp::builder().maximum_size(640).child(&pad).build();
     content.append(&clamp);

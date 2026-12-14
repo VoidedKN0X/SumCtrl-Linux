@@ -65,8 +65,8 @@ impl View {
 
 pub fn page(_win: &Window) -> adw::NavigationPage {
     let root = vbox(0);
-    root.set_margin_start(16);
-    root.set_margin_end(16);
+    root.set_margin_start(20);
+    root.set_margin_end(20);
     root.set_margin_bottom(16);
     // The line as typed, and the error if "=" failed.
     let top = vbox(0);

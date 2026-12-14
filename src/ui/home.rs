@@ -41,7 +41,6 @@ pub fn tab_bar(win: &Window, trailing: Option<gtk::Widget>) -> adw::HeaderBar {
 /// The big title of a tab (TabTitle).
 pub fn tab_title(title: &str) -> gtk::Box {
     let b = vbox(6);
-    b.set_margin_start(4);
     b.set_margin_bottom(6);
     b.append(&gtk::Label::builder().label(title).xalign(0.0).css_classes(["tab-title"]).wrap(true).build());
     b
