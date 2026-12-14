@@ -63,11 +63,10 @@ fn equals() {
     let st = settings::load();
     let cur = state();
     let (next, result) = cur.equals(st.degrees, &values::lookup());
-    if let Some(r) = result {
-        if st.save_history {
+    if let Some(r) = result
+        && st.save_history {
             history::add(cur.tokens.clone(), r.to_plain_string());
         }
-    }
     set_state(next);
 }
 
@@ -697,7 +696,7 @@ pub fn view(win: &Window) -> ViewParts {
     }
     view.update();
     // For checking on a device: SUMCTRL_KEYS="12+3=" types those keys at start.
-    if let Ok(keys) = std::env::var("SUMCTRL_KEYS") {
+    if let Ok(keys) = crate::hook!("SUMCTRL_KEYS") {
         unsafe { std::env::remove_var("SUMCTRL_KEYS") };
         glib::timeout_add_local_once(std::time::Duration::from_millis(400), move || type_keys(&keys));
     }

@@ -157,11 +157,10 @@ impl<T: Stored> Store<T> {
         }
         let v = self.decode(&bytes)?;
         // An ordinary file becomes an encrypted one (written, read back and compared first).
-        if let Some(k) = keys::get(true) {
-            if let Some(sealed) = keys::seal(&k, &bytes) {
+        if let Some(k) = keys::get(true)
+            && let Some(sealed) = keys::seal(&k, &bytes) {
                 let _ = paths::write_atomic(&p, &sealed);
             }
-        }
         Some(v)
     }
 

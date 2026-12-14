@@ -87,7 +87,7 @@ fn build_history(win: &Window, d: &adw::Dialog, body: &gtk::Box, actions: &gtk::
         } else {
             t("Every sum you finish with = shows up here. Tap one to use its result again, add a note to it, or export them all as a CSV file for a spreadsheet.")
         };
-        body.append(&message_view(if enabled { "sumctrl-history-symbolic" } else { "sumctrl-history-symbolic" }, if enabled { t("No sums yet") } else { t("History is off") }, Some(body_text), None));
+        body.append(&message_view("sumctrl-history-symbolic", if enabled { t("No sums yet") } else { t("History is off") }, Some(body_text), None));
         return;
     }
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["background"]).margin_bottom(24).build();

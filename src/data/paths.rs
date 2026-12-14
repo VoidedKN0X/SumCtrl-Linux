@@ -14,14 +14,14 @@ fn ensure(p: PathBuf) -> PathBuf {
 
 /// Private app storage. SUMCTRL_DATA points it elsewhere (tests and checks on a device).
 pub fn files_dir() -> PathBuf {
-    if let Ok(d) = std::env::var("SUMCTRL_DATA") {
+    if let Ok(d) = crate::hook!("SUMCTRL_DATA") {
         return ensure(PathBuf::from(d));
     }
     ensure(gtk::glib::user_data_dir().join("sumctrl"))
 }
 
 pub fn config_dir() -> PathBuf {
-    if let Ok(d) = std::env::var("SUMCTRL_DATA") {
+    if let Ok(d) = crate::hook!("SUMCTRL_DATA") {
         return ensure(PathBuf::from(d).join("config"));
     }
     ensure(gtk::glib::user_config_dir().join("sumctrl"))

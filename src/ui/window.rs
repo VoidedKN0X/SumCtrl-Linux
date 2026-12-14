@@ -42,7 +42,7 @@ impl Window {
             glib::Propagation::Proceed
         });
         win.connect_is_active_notify(|w| {
-            if std::env::var_os("SUMCTRL_DEBUG").is_some() {
+            if crate::hook!("SUMCTRL_DEBUG").ok().is_some() {
                 eprintln!("window active: {}", w.is_active());
             }
             let Some(me) = Window::current() else { return };

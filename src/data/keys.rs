@@ -49,7 +49,7 @@ async fn store(key: [u8; 32]) -> bool {
 
 /// The data key; with [create], one is made when the keyring has none. Call on a worker thread.
 pub fn get(create: bool) -> Option<[u8; 32]> {
-    if std::env::var_os("SUMCTRL_NO_KEYRING").is_some() {
+    if crate::hook!("SUMCTRL_NO_KEYRING").ok().is_some() {
         return None;
     }
     let _one_at_a_time = GETTING.lock().unwrap();

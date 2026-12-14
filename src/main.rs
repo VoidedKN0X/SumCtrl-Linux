@@ -2,6 +2,19 @@
 //! SumCtrl for Linux phones: an offline calculator with exact decimal maths, a unit converter and
 //! work tools, on GTK4/libadwaita. It never goes online.
 
+/// A test or debug hook from the environment (`SUMCTRL_TAB`, …): only in builds with the
+/// `testhooks` feature (and unit tests); release builds don't read (or contain) them.
+#[macro_export]
+macro_rules! hook {
+    ($name:literal) => {{
+        #[cfg(any(test, feature = "testhooks"))]
+        let v = std::env::var($name);
+        #[cfg(not(any(test, feature = "testhooks")))]
+        let v: Result<String, std::env::VarError> = Err(std::env::VarError::NotPresent);
+        v
+    }};
+}
+
 mod app;
 mod data;
 mod events;
@@ -20,8 +33,11 @@ pub fn app_id() -> &'static str {
 }
 
 pub fn test_mode() -> bool {
+    if !cfg!(any(test, feature = "testhooks")) {
+        return false;
+    }
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var("SUMCTRL_TEST").map(|v| !v.is_empty() && v != "0").unwrap_or(false))
+    *T.get_or_init(|| crate::hook!("SUMCTRL_TEST").map(|v| !v.is_empty() && v != "0").unwrap_or(false))
 }
 
 const HELP: &str = "Usage: sumctrl [--convert | --tools | --calculate [TEXT] [--replace]]

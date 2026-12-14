@@ -30,6 +30,10 @@ libc = "0.2"
 [build-dependencies]
 glib-build-tools = "0.22"
 
+[features]
+# Test and debug hooks (screens, mocks, measuring): never in release builds.
+testhooks = []
+
 [profile.release]
 # Small without losing anything: optimise for size, whole-program LTO, no unwinding tables.
 opt-level = "s"

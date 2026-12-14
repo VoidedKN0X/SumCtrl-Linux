@@ -228,7 +228,7 @@ fn privacy_group(win: &Window, col: &gtk::Box, s: &settings::Settings) {
                     let ok = lock::verify_fingerprint().await && rt::run(lock::enable_fingerprint()).await;
                     if !ok {
                         w.toast(t("Couldn't set up fingerprint unlock"));
-                        w.nav().visible_page().map(|p| p.emit_by_name::<()>("showing", &[]));
+                        if let Some(p) = w.nav().visible_page() { p.emit_by_name::<()>("showing", &[]) }
                     }
                 });
             }

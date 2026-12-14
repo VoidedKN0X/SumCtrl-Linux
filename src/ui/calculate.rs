@@ -116,7 +116,7 @@ fn fill(win: &adw::Window, content: &gtk::Box, buttons: &gtk::Box, text: &str, c
     let w = win.clone();
     buttons.append(&flat(t("Close"), move |_| w.close()));
     // For checking on a device: SUMCTRL_AUTO=copy or =replace presses that button after 2 seconds.
-    let auto = std::env::var("SUMCTRL_AUTO").ok();
+    let auto = crate::hook!("SUMCTRL_AUTO").ok();
     if let Some(Ok(v)) = &outcome {
         let answer = textexpr::answer(v, decimal);
         let (w, a) = (win.clone(), answer.clone());

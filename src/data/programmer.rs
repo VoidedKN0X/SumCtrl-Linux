@@ -79,7 +79,7 @@ fn unsigned(v: u64, radix: Radix) -> String {
     }
 }
 pub fn digit_allowed(d: char, radix: Radix) -> bool {
-    d.to_digit(radix.radix()).is_some()
+    d.is_digit(radix.radix())
 }
 
 /// [v] as it's shown for [radix]: decimal signed, the others as the 64-bit pattern, grouped.
@@ -96,7 +96,7 @@ fn group_from_right(s: &str, size: usize) -> String {
     let n = s.len();
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
-        if i > 0 && (n - i) % size == 0 {
+        if i > 0 && (n - i).is_multiple_of(size) {
             out.push(' ');
         }
         out.push(c);
@@ -109,7 +109,7 @@ pub fn evaluate(tokens: &[String], radix: Radix) -> Result<i64, ProgError> {
     if tokens.is_empty() {
         return Err(ProgError::Syntax);
     }
-    let mut p = Parser { t: tokens, radix, i: 0 };
+    let mut p = Parser { t: tokens, radix, i: 0, depth: 0 };
     let v = p.or()?;
     if p.i < tokens.len() {
         return Err(ProgError::Syntax);
@@ -122,6 +122,8 @@ struct Parser<'a> {
     t: &'a [String],
     radix: Radix,
     i: usize,
+    /// Nesting of brackets and signs: too deep is an error, not a stack overflow.
+    depth: u32,
 }
 
 type R = Result<i64, ProgError>;
@@ -195,6 +197,12 @@ impl Parser<'_> {
         Ok(v)
     }
     fn unary(&mut self) -> R {
+        self.depth += 1;
+        let r = if self.depth > 200 { Err(ProgError::Syntax) } else { self.unary_at() };
+        self.depth -= 1;
+        r
+    }
+    fn unary_at(&mut self) -> R {
         match self.peek() {
             Some(MINUS) => {
                 self.i += 1;
@@ -444,6 +452,15 @@ pub fn render(tokens: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deep_nesting_is_an_error() {
+        let mut t: Vec<String> = std::iter::repeat_n(OPEN.to_string(), 5000).collect();
+        t.push("1".into());
+        assert_eq!(evaluate(&t, Radix::Dec), Err(ProgError::Syntax));
+        let t: Vec<String> = std::iter::repeat_n(MINUS.to_string(), 5000).chain(["1".to_string()]).collect();
+        assert_eq!(evaluate(&t, Radix::Dec), Err(ProgError::Syntax));
+    }
 
     fn typed(keys: &[&str], radix: Radix) -> ProgState {
         let mut s = ProgState { radix, ..Default::default() };

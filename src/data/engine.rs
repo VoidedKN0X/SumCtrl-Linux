@@ -97,7 +97,7 @@ pub fn evaluate(tokens: &[String], degrees: bool, ans: &Dec, values: &HashMap<St
         return Err(CalcError::Syntax);
     }
     let lx = lex(tokens, values)?;
-    let mut p = Parser { lx, p: 0, degrees, ans: ans.clone() };
+    let mut p = Parser { lx, p: 0, degrees, ans: ans.clone(), depth: 0 };
     let v = p.expression()?;
     if p.p < p.lx.len() {
         return Err(CalcError::Syntax);
@@ -172,15 +172,31 @@ struct Parser {
     p: usize,
     degrees: bool,
     ans: Dec,
+    /// How deep the brackets, functions and signs nest: too deep is an error, not a stack overflow.
+    depth: u32,
 }
 
+/// Deeper nesting than this ("((((…", "−−−−…") is a syntax error.
+const MAX_DEPTH: u32 = 200;
+
 impl Parser {
+    fn nested(&mut self, f: impl FnOnce(&mut Self) -> R<V>) -> R<V> {
+        self.depth += 1;
+        let r = if self.depth > MAX_DEPTH { Err(CalcError::Syntax) } else { f(self) };
+        self.depth -= 1;
+        r
+    }
+
     fn peek(&self) -> Option<&Lex> {
         self.lx.get(self.p)
     }
 
     // expression := term (('+' | '−') term)*
     fn expression(&mut self) -> R<V> {
+        self.nested(Self::expression_at)
+    }
+
+    fn expression_at(&mut self) -> R<V> {
         let mut left = self.term()?;
         loop {
             let op = match self.peek() {
@@ -222,6 +238,10 @@ impl Parser {
 
     // unary := '−' unary | power. So −2^2 is −4, like on paper.
     fn unary(&mut self) -> R<V> {
+        self.nested(Self::unary_at)
+    }
+
+    fn unary_at(&mut self) -> R<V> {
         match self.peek() {
             Some(Lex::Op(o)) if *o == MINUS => {
                 self.p += 1;
@@ -239,13 +259,12 @@ impl Parser {
     // power := postfix ('^' unary)?   right-associative: 2^3^2 = 2^9
     fn power(&mut self) -> R<V> {
         let base = self.postfix()?;
-        if let Some(Lex::Op(o)) = self.peek() {
-            if *o == POWER {
+        if let Some(Lex::Op(o)) = self.peek()
+            && *o == POWER {
                 self.p += 1;
                 let exp = self.unary()?.v;
                 return Ok(v(power(&base.v, &exp)?));
             }
-        }
         Ok(base)
     }
 
@@ -532,5 +551,20 @@ mod tests {
         assert_eq!(tokens_of(&d("12345678901234567")), vec![ANS]);
         assert_eq!(tokens_of(&d("0.000000000000123456")), vec![ANS]);
         assert_eq!(tokens_of(&d("0.1234567890123456789")).len(), 14);
+    }
+
+    /// Hostile input never panics or hangs: errors instead.
+    #[test]
+    fn hostile_input() {
+        for s in ["1/0", "0^-1", "3000!", "3001!", "-1!", "0.5!", "9^9^9", "10^999999", "10^-999999", "(-1)^0.5", "{ln(}0", "{√(}-1", "1e", "+", "×", ")", "((", "%", "!"] {
+            let _ = ev(s);
+        }
+        let deep = format!("{}1{}", "(".repeat(5000), ")".repeat(5000));
+        assert!(ev(&deep).is_err());
+        assert!(ev(&format!("{}1", "−".repeat(5000))).is_err());
+        assert_eq!(ev(&format!("{}1{}", "(".repeat(50), ")".repeat(50))).unwrap(), "1");
+        let long = "9".repeat(5000);
+        let _ = ev(&long);
+        let _ = ev(&format!("{long}×{long}"));
     }
 }

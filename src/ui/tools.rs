@@ -151,14 +151,14 @@ impl Form {
             return v.clone();
         }
         // For checking on a device: SUMCTRL_FORM="amount=100,rate=6" fills fields when a tool opens.
-        std::env::var("SUMCTRL_FORM").ok().and_then(|f| f.split(',').find_map(|p| p.strip_prefix(&format!("{k}=")).map(|v| v.to_string()))).unwrap_or_default()
+        crate::hook!("SUMCTRL_FORM").ok().and_then(|f| f.split(',').find_map(|p| p.strip_prefix(&format!("{k}=")).map(|v| v.to_string()))).unwrap_or_default()
     }
     fn set(&self, k: &'static str, v: &str) {
         self.fields.borrow_mut().insert(k, v.to_string());
         self.run();
     }
     fn init(&self, k: &'static str, v: &str) {
-        let test = std::env::var("SUMCTRL_FORM").is_ok_and(|f| f.split(',').any(|p| p.starts_with(&format!("{k}="))));
+        let test = crate::hook!("SUMCTRL_FORM").is_ok_and(|f| f.split(',').any(|p| p.starts_with(&format!("{k}="))));
         if !test {
             self.fields.borrow_mut().insert(k, v.to_string());
         }

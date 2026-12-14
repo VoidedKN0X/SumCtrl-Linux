@@ -121,14 +121,13 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
     // It floats over the page with the page blurred behind it (blurbar.rs): Island.kt's islandBar blurs
-    // 44 dp under its 42% bar tone. GSK at 44 drops the tools list
-    // to ~50 fps on the FP6 and 30 to ~79; 20 keeps ~93-99 fps (p95 16.5 ms, no blur ~114).
-    crate::ui::blurbar::set_radius(20.0);
+    // 44 dp under its 42% bar tone, and so does this (blurbar's default radius, blurred downscaled).
     let bar_blur = crate::ui::blurbar::BlurBar::new(&bar, &stack, 999.0, false);
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
     // SUMCTRL_TEST_FRAMES=12: after 12 s, scrolls the visible list for 4 s and prints the frame times.
+    #[cfg(feature = "testhooks")]
     if crate::test_mode() {
         crate::ui::frametest::schedule(&stack, "SUMCTRL_TEST_FRAMES");
     }
@@ -154,10 +153,10 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         win.set_select_tab(Rc::new(move |name: &str| s.set_visible_child_name(name)));
     }
     // For checking screens on a device: SUMCTRL_TAB=convert, SUMCTRL_PAGE=you|settings|tool:vat|…
-    if let Ok(tab) = std::env::var("SUMCTRL_TAB") {
+    if let Ok(tab) = crate::hook!("SUMCTRL_TAB") {
         stack.set_visible_child_name(&tab);
     }
-    if let Ok(p) = std::env::var("SUMCTRL_PAGE") {
+    if let Ok(p) = crate::hook!("SUMCTRL_PAGE") {
         unsafe { std::env::remove_var("SUMCTRL_PAGE") };
         let w = win.clone();
         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || crate::ui::you::open_named(&w, &p));

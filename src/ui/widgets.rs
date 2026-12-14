@@ -237,7 +237,7 @@ pub fn copy(text: &str) {
 
 /// For checking flows on a device: SUMCTRL_AUTO=ok answers the next dialog with "ok" after 3 seconds.
 pub fn auto_respond(d: &adw::AlertDialog) {
-    if std::env::var("SUMCTRL_AUTO").as_deref() != Ok("ok") {
+    if crate::hook!("SUMCTRL_AUTO").as_deref() != Ok("ok") {
         return;
     }
     unsafe { std::env::remove_var("SUMCTRL_AUTO") };
