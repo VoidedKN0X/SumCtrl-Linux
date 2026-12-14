@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! The tabs on the floating glass tab bar (AppRoot.kt): Calculator, Convert and Tools. The
+//! The tabs on the floating pill tab bar (AppRoot.kt): Calculator, Convert and Tools. The
 //! profile picture at the top right of every tab opens You (Settings and About).
 
 use std::rc::Rc;
@@ -28,7 +28,7 @@ pub fn profile_button(win: &Window) -> gtk::Widget {
 
 /// The top of a tab: the wordmark, optional buttons and the profile picture.
 pub fn tab_bar(win: &Window, trailing: Option<gtk::Widget>) -> adw::HeaderBar {
-    let h = adw::HeaderBar::builder().show_title(false).show_end_title_buttons(false).show_start_title_buttons(false).build();
+    let h = adw::HeaderBar::builder().show_title(false).show_end_title_buttons(false).show_start_title_buttons(false).css_classes(["tab-header"]).build();
     let wm = gtk::Label::builder().label("SumCtrl").css_classes(["wordmark"]).build();
     h.pack_start(&wm);
     h.pack_end(&profile_button(win));
@@ -47,12 +47,59 @@ pub fn tab_title(title: &str) -> gtk::Box {
     b
 }
 
+/// The floating tab bar (CtrlBottomBar): a pill only as wide as its tabs, centred, in the see-through
+/// bar tone with a thin edge and a soft shadow. The selected tab is a soft pill of a deeper accent tone
+/// with its icon and name; the others show just their icon.
+fn bottom_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static str)]) -> gtk::Box {
+    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+    bar.add_css_class("ctrl-tabbar");
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
+    let mut parts: Vec<(&'static str, gtk::Button, gtk::Image, gtk::Label)> = vec![];
+    for (name, title, icon_name) in tabs {
+        let img = gtk::Image::from_icon_name(icon_name);
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        inner.set_halign(gtk::Align::Center);
+        inner.append(&img);
+        inner.append(&label);
+        let b = gtk::Button::builder().child(&inner).css_classes(["ctrl-tab"]).tooltip_text(*title).build();
+        b.update_property(&[gtk::accessible::Property::Label(title)]);
+        let (st, n) = (stack.clone(), *name);
+        b.connect_clicked(move |_| {
+            if st.visible_child_name().as_deref() != Some(n) {
+                crate::app::haptic("button-pressed");
+            }
+            st.set_visible_child_name(n);
+        });
+        bar.append(&b);
+        parts.push((name, b, img, label));
+    }
+    let update = move |st: &adw::ViewStack| {
+        let cur = st.visible_child_name();
+        for (name, b, img, label) in &parts {
+            let sel = cur.as_deref() == Some(*name);
+            if sel {
+                b.add_css_class("selected");
+            } else {
+                b.remove_css_class("selected");
+            }
+            img.set_pixel_size(if sel { 18 } else { 20 });
+            label.set_visible(sel);
+            b.set_has_tooltip(!sel);
+        }
+    };
+    update(stack);
+    stack.connect_visible_child_name_notify(update);
+    bar
+}
+
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
-    let tabs = [("calc", t("Calculator"), "sumctrl-calculate-symbolic"), ("convert", t("Convert"), "sumctrl-swap-horiz-symbolic"), ("tools", t("Tools"), "sumctrl-work-symbolic")];
+    let tabs: [(&'static str, &'static str, &'static str); 3] = [("calc", t("Calculator"), "sumctrl-calculate-symbolic"), ("convert", t("Convert"), "sumctrl-swap-horiz-symbolic"), ("tools", t("Tools"), "sumctrl-work-symbolic")];
     let mut headers = vec![];
     let mut calc_view = None;
-    for (name, title, icon) in tabs {
+    for (name, title, icon) in tabs.iter().copied() {
         let (content, trailing): (gtk::Widget, Option<gtk::Widget>) = match name {
             "calc" => {
                 let v = crate::ui::calc::view(win);
@@ -71,12 +118,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         stack.add_titled_with_icon(&tv, Some(name), title, icon);
         headers.push(header);
     }
-    let switcher = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Narrow).build();
-    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    bar.add_css_class("ctrl-tabbar");
-    bar.set_halign(gtk::Align::Center);
-    bar.set_valign(gtk::Align::End);
-    bar.append(&switcher);
+    let bar = bottom_bar(&stack, &tabs);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
     overlay.add_overlay(&bar);

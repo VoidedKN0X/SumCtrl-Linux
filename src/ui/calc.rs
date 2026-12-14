@@ -109,11 +109,7 @@ pub fn error_text(e: CalcError) -> &'static str {
 
 /// The accent colour for the cursor, as the theme shows it.
 fn accent() -> gtk::gdk::RGBA {
-    let sm = adw::StyleManager::default();
-    if settings::load().system_accent {
-        return sm.accent_color_rgba();
-    }
-    if sm.is_dark() { gtk::gdk::RGBA::new(0.655, 0.545, 0.98, 1.0) } else { gtk::gdk::RGBA::new(0.427, 0.157, 0.851, 1.0) }
+    crate::theme::palette().accent_rgba()
 }
 
 #[derive(Clone)]
@@ -318,7 +314,7 @@ impl CalcView {
         let display_min = self.0.display.measure(gtk::Orientation::Vertical, w).0.max(150) as f64;
         let (w, h) = (w as f64, h as f64);
         let sci = settings::load().scientific;
-        let clearance = if self.0.tab_bar.get() { 84.0 } else { 0.0 };
+        let clearance = if self.0.tab_bar.get() { 96.0 } else { 0.0 };
         let gap = 8.0;
         let landscape = w > h;
         let (key_h, sci_h) = if landscape {
@@ -689,6 +685,15 @@ pub fn view(win: &Window) -> ViewParts {
         });
     }
     VIEW.with(|c| c.replace(Some(view.clone())));
+    // The cursor is drawn in the accent: redrawn when light/dark or the wallpaper colour changes.
+    thread_local! { static ON_THEME: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+    if !ON_THEME.with(|o| o.replace(true)) {
+        crate::theme::on_change(|| {
+            if let Some(v) = VIEW.with(|c| c.borrow().clone()) {
+                v.update();
+            }
+        });
+    }
     view.update();
     // For checking on a device: SUMCTRL_KEYS="12+3=" types those keys at start.
     if let Ok(keys) = std::env::var("SUMCTRL_KEYS") {

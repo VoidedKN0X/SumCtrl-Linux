@@ -25,10 +25,15 @@ pub fn key_tick() {
     if !crate::data::settings::load().key_haptics {
         return;
     }
+    haptic("button-pressed");
+}
+
+/// Plays a feedbackd event (a switch flipped, a tab changed), like Android's haptic feedback.
+pub fn haptic(event: &'static str) {
     let have = FEEDBACK.with(|f| f.borrow().clone());
-    let send = |p: &gio::DBusProxy| {
+    let send = move |p: &gio::DBusProxy| {
         let hints = glib::VariantDict::new(None).end();
-        p.call("TriggerFeedback", Some(&(crate::APP_ID, "button-pressed", hints, -1i32).to_variant()), gio::DBusCallFlags::NONE, 1000, gio::Cancellable::NONE, |_| {});
+        p.call("TriggerFeedback", Some(&(crate::app_id(), event, hints, -1i32).to_variant()), gio::DBusCallFlags::NONE, 1000, gio::Cancellable::NONE, |_| {});
     };
     match have {
         Some(p) => send(&p),

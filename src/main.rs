@@ -13,7 +13,16 @@ mod ui;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
-pub const APP_ID: &str = "com.vknxworks.SumCtrl";
+/// The app id; test runs (SUMCTRL_TEST=1) have their own, so they never talk to the real one
+/// (another D-Bus name, other keyring items).
+pub fn app_id() -> &'static str {
+    if test_mode() { "com.vknxworks.SumCtrl.Test" } else { "com.vknxworks.SumCtrl" }
+}
+
+pub fn test_mode() -> bool {
+    static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *T.get_or_init(|| std::env::var("SUMCTRL_TEST").map(|v| !v.is_empty() && v != "0").unwrap_or(false))
+}
 
 const HELP: &str = "Usage: sumctrl [--convert | --tools | --calculate [TEXT] [--replace]]
 
@@ -28,7 +37,7 @@ const HELP: &str = "Usage: sumctrl [--convert | --tools | --calculate [TEXT] [--
 fn main() -> glib::ExitCode {
     let _ = rt::rt();
     gio::resources_register_include!("sumctrl.gresource").expect("bundled resources");
-    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
+    let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
     app.connect_startup(|app| {
         app::set(app);
         events::init();
@@ -36,8 +45,7 @@ fn main() -> glib::ExitCode {
             gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/SumCtrl/icons");
         }
         let s = data::settings::load();
-        theme::init("/com/vknxworks/SumCtrl", &s.theme);
-        theme::set_options(s.system_accent, s.reduce_transparency);
+        theme::init("/com/vknxworks/SumCtrl", &s.theme, s.wallpaper_colour, s.reduce_transparency);
         install_actions(app);
         // The history and the values are read on worker threads (the keyring may take a moment).
         data::history::STORE.load();

@@ -56,10 +56,15 @@ Part of the Ctrl series by VKNXWorks.
   readable only by you, and are encrypted by SumCtrl itself (AES-256-GCM, with a key kept in the keyring).
   A file that can't be opened is set aside, never overwritten, and comes back when it can be opened again
 - **English, Dutch, French and German**, following the phone's language
-- **Ctrl look**, shared by every Ctrl app: dark (true black) and light, following Phosh's dark-style
-  setting or chosen (System, Light, Dark, Black), SumCtrl's violet accent or the phone's own accent colour
-  ("Colour from wallpaper"), Reduce transparency, the floating tab bar, landscape with the scientific keys
-  beside the keypad, and the tabs moving to the header on wide screens
+- **Ctrl Tonal look**, as in SumCtrl 0.11 for Android: every screen built from deep tones of one colour
+  family (soft light ones in light mode), the keypad in those tones with **=** in the accent, cards and
+  settings lists as solid rounded blocks one tone above the background with icons in small tiles, and the
+  floating pill tab bar (see-through in the bar tone; the selected tab on a soft accent pill with its name).
+  Dark and light follow Phosh's dark-style setting or your choice (System, Light, Dark, Black with a
+  true-black background). The tones come from the phone's accent colour ("Colour from wallpaper", on by
+  default) or from SumCtrl's own violet; **Reduce transparency** makes the tab bar solid. Switches tick
+  through feedbackd. The phone's own fonts (its monospace font for numbers and keys). Landscape puts the
+  scientific keys beside the keypad, and the tabs move to the header on wide screens
 - A hidden easter egg or two
 
 ## Install
@@ -96,7 +101,8 @@ cargo test                                       # the unit tests (including the
 python3 -I scripts/i18n.py table . <android-res> # the translation tables from the Android app's strings
 ```
 
-For checking on a device: `SUMCTRL_DATA=<dir>` keeps everything in a test folder,
+For checking on a device: `SUMCTRL_TEST=1` runs as a separate app (its own app id and keyring items), so
+it never talks to your running SumCtrl, `SUMCTRL_DATA=<dir>` keeps everything in a test folder,
 `SUMCTRL_NO_KEYRING=1` leaves the keyring alone, `SUMCTRL_TAB=convert|tools`,
 `SUMCTRL_PAGE=you|settings|history|values|lockon|tool:<vat|loan|…>`, `SUMCTRL_KEYS="12+3="` types keys
 at start, `SUMCTRL_FORM="amount=100,rate=6"` fills a tool's fields, and `SUMCTRL_AUTO=copy|replace`
@@ -117,5 +123,7 @@ Because a copied text on Wayland lives in the app that copied it, SumCtrl stays 
 after **Copy** until something else is copied (at most 30 minutes). **The phone's screen lock for "Forgot
 PIN?"**: there is no API for apps to ask for it, so the reset is confirmed in the app. **Android's
 Keystore** maps to the keyring (gnome-keyring). **Per-app language** is an Android setting; SumCtrl follows
-the phone's language. **The bundled JetBrains Mono font** isn't bundled (to keep the app small): it's used
-when installed, otherwise the phone's monospace font.
+the phone's language. **The blur behind the floating tab bar**: GTK can't blur what lies behind a widget,
+so the bar is see-through in its tone without the blur (solid with Reduce transparency). **Colours from
+the wallpaper**: Phosh offers an accent colour, not a wallpaper palette, so the tones are worked out from
+that accent the way the Android app does from its own colour.
