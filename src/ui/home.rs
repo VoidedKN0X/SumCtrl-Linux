@@ -120,10 +120,21 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let bar = bottom_bar(&stack, &tabs);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
-    overlay.add_overlay(&bar);
+    // It floats over the page with the page blurred behind it (blurbar.rs): Island.kt's islandBar blurs
+    // 44 dp under its 42% bar tone. GSK at 44 drops the tools list
+    // to ~50 fps on the FP6 and 30 to ~79; 20 keeps ~93-99 fps (p95 16.5 ms, no blur ~114).
+    crate::ui::blurbar::set_radius(20.0);
+    let bar_blur = crate::ui::blurbar::BlurBar::new(&bar, &stack, 999.0, false);
+    bar_blur.set_halign(gtk::Align::Center);
+    bar_blur.set_valign(gtk::Align::End);
+    overlay.add_overlay(&bar_blur);
+    // SUMCTRL_TEST_FRAMES=12: after 12 s, scrolls the visible list for 4 s and prints the frame times.
+    if crate::test_mode() {
+        crate::ui::frametest::schedule(&stack, "SUMCTRL_TEST_FRAMES");
+    }
     // Tablets and landscape: the tabs move to the header (Android's side rail).
     let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
-    wide.add_setter(&bar, "visible", Some(&false.to_value()));
+    wide.add_setter(&bar_blur, "visible", Some(&false.to_value()));
     for h in &headers {
         let top = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Wide).visible(false).build();
         h.set_title_widget(Some(&top));

@@ -59,10 +59,10 @@ Part of the Ctrl series by VKNXWorks.
 - **Ctrl Tonal look**, as in SumCtrl 0.11 for Android: every screen built from deep tones of one colour
   family (soft light ones in light mode), the keypad in those tones with **=** in the accent, cards and
   settings lists as solid rounded blocks one tone above the background with icons in small tiles, and the
-  floating pill tab bar (see-through in the bar tone; the selected tab on a soft accent pill with its name).
+  floating pill tab bar (see-through in the bar tone over a blur of what scrolls under it; the selected tab on a soft accent pill with its name).
   Dark and light follow Phosh's dark-style setting or your choice (System, Light, Dark, Black with a
   true-black background). The tones come from the phone's accent colour ("Colour from wallpaper", on by
-  default) or from SumCtrl's own violet; **Reduce transparency** makes the tab bar solid. Switches tick
+  default) or from SumCtrl's own violet; **Reduce transparency** makes the tab bar solid and blurs nothing. Switches tick
   through feedbackd. The phone's own fonts (its monospace font for numbers and keys). Landscape puts the
   scientific keys beside the keypad, and the tabs move to the header on wide screens
 - A hidden easter egg or two
@@ -106,7 +106,9 @@ it never talks to your running SumCtrl, `SUMCTRL_DATA=<dir>` keeps everything in
 `SUMCTRL_NO_KEYRING=1` leaves the keyring alone, `SUMCTRL_TAB=convert|tools`,
 `SUMCTRL_PAGE=you|settings|history|values|lockon|tool:<vat|loan|…>`, `SUMCTRL_KEYS="12+3="` types keys
 at start, `SUMCTRL_FORM="amount=100,rate=6"` fills a tool's fields, and `SUMCTRL_AUTO=copy|replace`
-presses that button in the Calculate pop-up.
+presses that button in the Calculate pop-up. `SUMCTRL_TEST_FRAMES=12` scrolls the visible list for 4 s
+after 12 s and prints the frame times (`CTRL_BLUR=0` turns the blur behind the tab bar off,
+`CTRL_BLUR_RADIUS=<px>` changes its radius).
 
 ## Licence
 
@@ -123,7 +125,6 @@ Because a copied text on Wayland lives in the app that copied it, SumCtrl stays 
 after **Copy** until something else is copied (at most 30 minutes). **The phone's screen lock for "Forgot
 PIN?"**: there is no API for apps to ask for it, so the reset is confirmed in the app. **Android's
 Keystore** maps to the keyring (gnome-keyring). **Per-app language** is an Android setting; SumCtrl follows
-the phone's language. **The blur behind the floating tab bar**: GTK can't blur what lies behind a widget,
-so the bar is see-through in its tone without the blur (solid with Reduce transparency). **Colours from
+the phone's language. **Colours from
 the wallpaper**: Phosh offers an accent colour, not a wallpaper palette, so the tones are worked out from
 that accent the way the Android app does from its own colour.
