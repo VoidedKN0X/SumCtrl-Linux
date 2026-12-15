@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.vknxworks.SumCtrl</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>SumCtrl</name>
+  <summary>Offline calculator, unit converter and work tools</summary>
+  <developer id="com.vknxworks">
+    <name>VKNXWorks</name>
+  </developer>
+  <description>
+    <p>SumCtrl is an offline calculator, unit converter and work-tools app: a calculator with exact decimal maths, a scientific keypad, history, a unit converter and tools for everyday shop sums such as VAT, discounts, margins, instalments and percentages.</p>
+    <p>It never goes online. It is the Linux port of SumCtrl for Android.</p>
+    <ul>
+      <li>Exact decimal maths with a live result</li>
+      <li>Shop-style percentages</li>
+      <li>Scientific keys, history and memory keys</li>
+      <li>Unit converter</li>
+      <li>Work tools: VAT, discounts, margins and instalments</li>
+      <li>Programmer mode</li>
+      <li>App lock, in English, Dutch, French and German</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.vknxworks.SumCtrl.desktop</launchable>
+  <url type="homepage">https://github.com/VoidedKN0X/SumCtrl-Linux</url>
+  <url type="bugtracker">https://github.com/VoidedKN0X/SumCtrl-Linux/issues</url>
+  <url type="vcs-browser">https://github.com/VoidedKN0X/SumCtrl-Linux</url>
+  <categories>
+    <category>Utility</category>
+    <category>Calculator</category>
+  </categories>
+  <provides>
+    <binary>sumctrl</binary>
+  </provides>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>touch</control>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <internet>offline-only</internet>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.0.3" date="2026-12-15">
+      <description>
+        <p>Full review: memory leaks fixed, lower idle battery use, smoother scrolling with the Android blur, text grows with the system text size, no keyboard popping up on page open, a "Run in the background" switch where the app can run in the background, translations and dates in your language, and many smaller look and stability fixes.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.3</url>
+    </release>
+    <release version="1.0.2" date="2026-12-14">
+      <description>
+        <p>Screens line up with the Android app: content and top bars 20 px from both edges, no doubled top bar padding.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.2</url>
+    </release>
+    <release version="1.0.1" date="2026-12-14">
+      <description>
+        <p>The Ctrl Tonal look of the Android app: colours from one tone (colour from the system accent by default), floating tab bar, new cards and top bars, new app icon, system fonts.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.1</url>
+    </release>
+    <release version="1.0.0" date="2026-12-13">
+      <description>
+        <p>First release.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.0</url>
+    </release>
+  </releases>
+</component>
