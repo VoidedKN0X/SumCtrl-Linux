@@ -169,8 +169,12 @@ impl Form {
             r();
         }
     }
-    fn on(&self, f: impl Fn() + 'static) {
+    /// [f] recomputes the results; it usually holds the form, so it's let go once [owner]'s
+    /// screen is closed (release.rs), or every tool opened stayed in memory.
+    fn on(&self, owner: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
         self.recompute.replace(Some(Rc::new(f)));
+        let r = self.recompute.clone();
+        crate::ui::release::on_close(owner, move || drop(r.take()));
     }
     /// A number field bound to [k].
     fn input(&self, k: &'static str, title: &str, suffix: Option<&str>, decimals: bool, placeholder: Option<&str>) -> gtk::ListBox {
@@ -235,7 +239,7 @@ fn vat_tool(col: &gtk::Box) {
     col.append(&out);
     col.append(&note_text(t("Belgium: 21 % standard, 12 % and 6 % reduced. The rate you start with is set in Settings.")));
     let f2 = form.clone();
-    form.on(move || {
+    form.on(col, move || {
         clear(&out);
         let fmt = NumFmt::current();
         let inc = includes.get();
@@ -264,7 +268,7 @@ fn discount_tool(col: &gtk::Box) {
     col.append(&out);
     col.append(&note_text(t("An extra discount is taken off the already reduced price, so 20 % + 10 % is 28 % off, not 30 %.")));
     let f2 = form.clone();
-    form.on(move || {
+    form.on(col, move || {
         clear(&out);
         let fmt = NumFmt::current();
         let Some(p) = num(&f2.get("price")) else { return };
@@ -329,7 +333,7 @@ fn margin_tool(col: &gtk::Box) {
     col.append(&out);
     col.append(&note_text(t("Margin is profit as a part of the selling price; markup is profit as a part of the cost. Use the same basis (both with or both without VAT) for cost and price.")));
     let f2 = form.clone();
-    form.on(move || {
+    form.on(col, move || {
         clear(&out);
         let fmt = NumFmt::current();
         let (Some(c), Some(x)) = (num(&f2.get("cost")), num(&f2.get("second"))) else { return };
@@ -369,7 +373,7 @@ fn instalments_tool(col: &gtk::Box) {
     col.append(&out);
     col.append(&note_text(t("Fixed monthly payments with the yearly rate split over 12 months. 0 % divides the amount evenly. A lender's offer can differ because of fees and how it rounds.")));
     let f2 = form.clone();
-    form.on(move || {
+    form.on(col, move || {
         clear(&out);
         let fmt = NumFmt::current();
         let Some(p) = num(&f2.get("price")) else { return };
@@ -415,7 +419,7 @@ fn percent_tool(col: &gtk::Box) {
     col.append(&c2);
     col.append(&c3);
     let f2 = form.clone();
-    form.on(move || {
+    form.on(col, move || {
         let fmt = NumFmt::current();
         let pair = |a: &'static str, b: &'static str| match (num(&f2.get(a)), num(&f2.get(b))) {
             (Some(x), Some(y)) => Some((x, y)),
@@ -446,7 +450,7 @@ fn tip_tool(col: &gtk::Box) {
     col.append(&out);
     col.append(&note_text(t("Each share is rounded up to the cent, so together you always cover the bill; the last line shows what that adds up to when it's a little more.")));
     let f2 = form.clone();
-    form.on(move || {
+    form.on(col, move || {
         clear(&out);
         let fmt = NumFmt::current();
         let Some(b) = num(&f2.get("bill")) else { return };
@@ -644,7 +648,9 @@ fn loan_tool(col: &gtk::Box) {
         }
     });
     rerun.replace(Some(compute.clone()));
-    form.on(move || compute());
+    let rc = rerun.clone();
+    crate::ui::release::on_close(col, move || drop(rc.take()));
+    form.on(col, move || compute());
     form.run();
 }
 
@@ -716,8 +722,10 @@ fn currency_tool(win: &Window, col: &gtk::Box) {
         form2.run();
     });
     build.replace(Some(builder.clone()));
+    let bc = build.clone();
+    crate::ui::release::on_close(col, move || drop(bc.take()));
     let f2 = form.clone();
-    form.on(move || {
+    form.on(col, move || {
         clear(&out);
         let s = settings::load();
         let fmt = NumFmt::from(&s);

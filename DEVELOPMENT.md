@@ -30,3 +30,12 @@ at start, `SUMCTRL_FORM="amount=100,rate=6"` fills a tool's fields, and `SUMCTRL
 presses that button in the Calculate pop-up. `SUMCTRL_TEST_FRAMES=12` scrolls the visible list for 4 s
 after 12 s and prints the frame times (`CTRL_BLUR=0` turns the blur behind the tab bar off,
 `CTRL_BLUR_RADIUS=<dp>` changes its radius).
+
+### Long runs and large text (test builds)
+
+`SUMCTRL_TEST_SOAK=5` goes back to the first screen and opens the next tab or screen every 5 s, round and
+round (`SUMCTRL_TEST_SOAK_ONLY=a,b` only those steps; `blank` is a plain page to compare with), to watch
+memory, threads and file descriptors over 10 minutes. `SUMCTRL_TEST_FONT=1.25` or `CTRL_FONT_SCALE=1.25`
+scales text like the system's text size and prints `TEST overflow` lines for anything wider than the
+window. `CTRL_TEST_RELEASE=1` reports whether closed screens are freed (release.rs; `=0` keeps their
+handlers).
