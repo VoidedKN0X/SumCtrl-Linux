@@ -11,6 +11,10 @@ margins, instalments and percentages. It never goes online.
 
 Part of the Ctrl series by VKNXWorks.
 
+## Screenshots
+
+<p><img src="data/screenshots/1-calculator.png" width="200" alt="The calculator"> <img src="data/screenshots/2-tools.png" width="200" alt="Everyday tools"> <img src="data/screenshots/3-loan.png" width="200" alt="Loan table"></p>
+
 ## Features
 
 - **Works fully offline.** SumCtrl has no network code at all and never connects to anything. Everything

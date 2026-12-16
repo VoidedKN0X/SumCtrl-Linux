@@ -22,6 +22,24 @@
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.SumCtrl.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The calculator</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SumCtrl-Linux/main/data/screenshots/1-calculator.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Everyday tools</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SumCtrl-Linux/main/data/screenshots/2-tools.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Loan table</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SumCtrl-Linux/main/data/screenshots/3-loan.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>VAT</caption>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/SumCtrl-Linux/main/data/screenshots/4-vat.png</image>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/VoidedKN0X/SumCtrl-Linux</url>
   <url type="bugtracker">https://github.com/VoidedKN0X/SumCtrl-Linux/issues</url>
   <url type="vcs-browser">https://github.com/VoidedKN0X/SumCtrl-Linux</url>
