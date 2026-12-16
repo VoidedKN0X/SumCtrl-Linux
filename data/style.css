@@ -135,6 +135,7 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 .picker-label { font-size: 0.8em; color: var(--ctrl-muted); }
 .convert-result { font-family: monospace; font-weight: 600; letter-spacing: -1px; font-size: 27pt; }
 .convert-result.long { font-size: 21pt; }
+.convert-result.longer { font-size: 16.5pt; letter-spacing: 0; }
 .divider { background: var(--ctrl-divider); min-height: 1px; }
 .result-row { padding: 12px 16px; border-top: 1px solid var(--ctrl-divider); }
 .result-row:first-child { border-top: none; }

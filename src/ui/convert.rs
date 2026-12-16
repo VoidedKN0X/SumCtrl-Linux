@@ -72,12 +72,17 @@ impl View {
             (Some(_), None) => t("No answer").to_string(),
             (Some(_), Some(r)) => fmt.number(r),
         };
-        let text = if result.is_some() { format!("{shown} {}", to.symbol) } else { shown.clone() };
+        // The unit stays with its number (a no-break space), and the whole answer, unit included,
+        // picks the text size: one line on a phone-wide card up to 23 characters.
+        let text = if result.is_some() { format!("{shown}\u{a0}{}", to.symbol) } else { shown.clone() };
         self.result.set_label(&text);
-        if shown.chars().count() > 14 {
-            self.result.add_css_class("long");
-        } else {
-            self.result.remove_css_class("long");
+        let n = text.chars().count();
+        for (class, on) in [("long", (14..=18).contains(&n)), ("longer", n > 18)] {
+            if on {
+                self.result.add_css_class(class);
+            } else {
+                self.result.remove_css_class(class);
+            }
         }
         for (id, b) in self.chips.borrow().iter() {
             b.set_widget_name("quiet");
@@ -90,7 +95,8 @@ impl View {
             for u in cat.units.iter().filter(|u| u.id != from.id) {
                 let r = row(u.name, None, None);
                 let shown = cat.convert(&v, from, u).map(|x| fmt.number(&x)).unwrap_or_else(|| "—".into());
-                r.add_suffix(&gtk::Label::builder().label(format!("{shown} {}", u.symbol)).css_classes(["mono"]).wrap(true).xalign(1.0).build());
+                // One line, the unit next to its number (the unit's name wraps instead).
+                r.add_suffix(&gtk::Label::builder().label(format!("{shown}\u{a0}{}", u.symbol).replace(' ', "\u{a0}")).css_classes(["mono"]).xalign(1.0).build());
                 r.set_activatable(true);
                 let (me, id) = (self.clone(), u.id);
                 r.connect_activated(move |_| {
@@ -130,6 +136,10 @@ pub fn view(win: &Window) -> gtk::Widget {
     let card = ctrl_card(false);
     card.set_spacing(8);
     card.append(&ctrl_label(t("From")));
+    // For checking on a device: SUMCTRL_CONVERT=<value> starts the converter with that value.
+    if let Ok(v) = crate::hook!("SUMCTRL_CONVERT") {
+        STATE.with(|s| s.borrow_mut().input = v);
+    }
     let input = STATE.with(|s| s.borrow().input.clone());
     let field = number_input_max("", &input, None, true, None, 24, |text| {
         STATE.with(|s| s.borrow_mut().input = text);
