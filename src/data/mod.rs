@@ -5,6 +5,7 @@ pub mod editor;
 pub mod engine;
 pub mod history;
 pub mod keys;
+pub mod guard;
 pub mod lock;
 pub mod numfmt;
 pub mod paths;
