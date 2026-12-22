@@ -101,6 +101,25 @@ impl<T: Stored> Store<T> {
         });
     }
 
+    /// Deletes the file, and anything kept aside, before it returns ("Forgot PIN?"). False when
+    /// something is still there. Call it on a worker thread.
+    pub fn erase(&'static self) -> bool {
+        let _io = self.io.lock().unwrap();
+        for f in self.aside_files() {
+            let _ = std::fs::remove_file(f);
+        }
+        let _ = std::fs::remove_file(self.path());
+        let gone = !self.path().exists() && self.aside_files().is_empty();
+        self.with(|i| {
+            i.value = T::default();
+            i.loaded = true;
+            i.aside = !gone;
+            i.blocked = false;
+        });
+        events::send(self.event);
+        gone
+    }
+
     pub fn update(&'static self, f: impl FnOnce(&mut T)) {
         let mut v = self.get();
         f(&mut v);

@@ -412,5 +412,6 @@
 "{n} year": "{n} Jahr",
 "{n} years": "{n} Jahre",
 "{value} {unit} in every unit": "{value} {unit} in allen Einheiten",
-"🕳️ You divided by zero. A black hole opened.": "🕳️ Du hast durch null geteilt. Ein schwarzes Loch ist entstanden."
+"🕳️ You divided by zero. A black hole opened.": "🕳️ Du hast durch null geteilt. Ein schwarzes Loch ist entstanden.",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal."
 }

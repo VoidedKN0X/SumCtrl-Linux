@@ -412,5 +412,6 @@
 "{n} year": "{n} jaar",
 "{n} years": "{n} jaar",
 "{value} {unit} in every unit": "{value} {unit} in elke eenheid",
-"🕳️ You divided by zero. A black hole opened.": "🕳️ Je deelde door nul. Er ging een zwart gat open."
+"🕳️ You divided by zero. A black hole opened.": "🕳️ Je deelde door nul. Er ging een zwart gat open.",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw."
 }
