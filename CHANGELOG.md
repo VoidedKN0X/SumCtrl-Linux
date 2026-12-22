@@ -4,6 +4,10 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.9 (2026-12-23)
+
+"Forgot PIN?" now deletes your history and settings first and takes the app lock off last; if something can't be deleted, the lock stays on. The French PIN screen fits, and long messages are no longer cut off with large text.
+
 ## v1.0.8 (2026-12-22)
 
 The converter has torque (N·m, kgf·m, lbf·ft, lbf·in) and frequency (Hz to GHz, rpm, rad/s). Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.
