@@ -40,9 +40,9 @@ Part of the Ctrl series by VKNXWorks.
   **Replace** prints the answer for the script that asked, to put in place of the selection
 - **Copy a result** by long-pressing it. Backspace on the display; long-press it to clear everything. A
   hardware keyboard types too (digits, + − * / ^ % ! ( ), Enter, Backspace, Delete)
-- **Unit converter** with 13 categories: length, weight, volume, temperature, area, speed, data (kB/MB/GB
-  and KiB/MiB/GiB), time, pressure (bar, psi), energy, power (kW, PS, hp), fuel use (L/100 km, km/L, mpg)
-  and angles, with every unit of the category listed at once
+- **Unit converter** with 15 categories: length, weight, volume, temperature, area, speed, data (kB/MB/GB
+  and KiB/MiB/GiB), time, pressure (bar, psi), energy, power (kW, PS, hp), fuel use (L/100 km, km/L, mpg),
+  angles, torque (N·m, kgf·m, lbf·ft) and frequency (Hz, rpm), with every unit of the category listed at once
 - **Work tools:** VAT (add or remove 21 %, 12 %, 6 % or your own rate), discounts with an extra discount on
   top, margin and markup, instalments with interest, percentages (X % of Y, what percent, percentage
   change), tip and split, date difference (days, weeks, months, workdays), a month-by-month loan table, and

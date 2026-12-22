@@ -209,6 +209,21 @@ fn build() -> Vec<Category> {
             fu("grad", t("Gradian"), "gon", "0.9"),
             fu("turn", t("Turn"), "tr", "360"),
         ], "deg", "rad"),
+        cat("torque", t("Torque"), vec![
+            fu("nm", t("Newton metre"), "N·m", "1"),
+            fu("kgfm", t("Kilogram-force metre"), "kgf·m", "9.80665"),
+            fu("lbft", t("Pound-foot"), "lbf·ft", "1.3558179483314004"),
+            fu("lbin", t("Pound-inch"), "lbf·in", "0.1129848290276167"),
+        ], "nm", "lbft"),
+        // Counted in revolutions per minute, so that rpm and hertz convert exactly.
+        cat("frequency", t("Frequency"), vec![
+            fu("hz", t("Hertz"), "Hz", "60"),
+            fu("khz", t("Kilohertz"), "kHz", "60000"),
+            fu("mhz", t("Megahertz"), "MHz", "60000000"),
+            fu("ghz", t("Gigahertz"), "GHz", "60000000000"),
+            fu("rpm", t("Revolutions per minute"), "rpm", "1"),
+            fu("rads", t("Radian per second"), "rad/s", "9.549296585513720146133025802350861"),
+        ], "rpm", "hz"),
     ]
 }
 
@@ -241,6 +256,18 @@ mod tests {
         assert_eq!(conv("fuel", "5", "l100", "kml").as_deref(), Some("20"));
         assert_eq!(conv("fuel", "0", "kml", "l100"), None);
         assert_eq!(conv("data", "1", "GiB", "MB").as_deref(), Some("1073.741824"));
-        assert_eq!(all().len(), 13);
+        assert_eq!(all().len(), 15);
+    }
+
+    #[test]
+    fn torque_and_frequency() {
+        assert_eq!(conv("torque", "100", "nm", "lbft").as_deref(), Some("73.7562149277"));
+        assert_eq!(conv("torque", "10", "kgfm", "nm").as_deref(), Some("98.0665"));
+        assert_eq!(conv("torque", "12", "lbin", "lbft").as_deref(), Some("1"));
+        assert_eq!(conv("frequency", "6000", "rpm", "hz").as_deref(), Some("100"));
+        assert_eq!(conv("frequency", "50", "hz", "rpm").as_deref(), Some("3000"));
+        assert_eq!(conv("frequency", "2.4", "ghz", "mhz").as_deref(), Some("2400"));
+        assert_eq!(conv("frequency", "1", "hz", "rads").as_deref(), Some("6.28318530718"));
+        assert_eq!((category("torque").default_from, category("frequency").default_to), ("nm", "hz"));
     }
 }

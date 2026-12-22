@@ -136,9 +136,19 @@ pub fn view(win: &Window) -> gtk::Widget {
     let card = ctrl_card(false);
     card.set_spacing(8);
     card.append(&ctrl_label(t("From")));
-    // For checking on a device: SUMCTRL_CONVERT=<value> starts the converter with that value.
+    // For checking on a device: SUMCTRL_CONVERT=<value> starts the converter with that value;
+    // SUMCTRL_CONVERT=<category>:<value>:<from>:<to> with that category and those units too.
     if let Ok(v) = crate::hook!("SUMCTRL_CONVERT") {
-        STATE.with(|s| s.borrow_mut().input = v);
+        let p: Vec<&str> = v.split(':').collect();
+        match p.as_slice() {
+            [cat, value, from, to] if units::all().iter().any(|c| c.id == *cat) => {
+                let c = units::category(cat);
+                if let (Some(f), Some(t2)) = (c.unit(from), c.unit(to)) {
+                    STATE.with(|s| *s.borrow_mut() = State { category: c.id, from: f.id, to: t2.id, input: value.to_string() });
+                }
+            }
+            _ => STATE.with(|s| s.borrow_mut().input = v),
+        }
     }
     let input = STATE.with(|s| s.borrow().input.clone());
     let field = number_input_max("", &input, None, true, None, 24, |text| {
