@@ -264,23 +264,13 @@ fn forgot(win: &Window) {
     confirm(win.widget(), t("Forgot your PIN?"), t("The PIN can't be recovered. SumCtrl will delete your history, memory, named values and every setting on this phone and turn the app lock off."), t("Delete everything and reset"), true, move || {
         let w2 = w.clone();
         rt::spawn_local(async move {
-            // The data first, the lock last: cut off halfway, what is left stays locked.
-            let gone = rt::run(async {
-                tokio::task::spawn_blocking(|| {
-                    let history = crate::data::history::STORE.erase();
-                    crate::data::values::STORE.erase() && history
-                })
-                .await
-                .unwrap_or(false)
-            })
-            .await;
-            if !gone {
+            // Written down first, then the data, the lock last: cut off halfway, it is finished at the
+            // next start.
+            if !rt::run(crate::data::reset::run()).await {
                 w2.toast(t("Couldn't delete everything, so the app lock stays on. Try again."));
                 return;
             }
-            rt::run(lock::reset()).await;
             crate::ui::calc::reset_state();
-            crate::data::settings::reset();
             let s = crate::data::settings::load();
             crate::theme::apply(&s.theme);
             crate::theme::set_options(s.wallpaper_colour, s.reduce_transparency);
