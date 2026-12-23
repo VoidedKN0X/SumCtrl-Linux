@@ -5,20 +5,50 @@
   <project_license>GPL-3.0-only</project_license>
   <name>SumCtrl</name>
   <summary>Offline calculator, unit converter and work tools</summary>
+  <summary xml:lang="nl">Offline rekenmachine, eenhedenomrekenaar en werkhulpjes</summary>
+  <summary xml:lang="fr">Calculatrice, convertisseur d'unités et outils de travail hors ligne</summary>
+  <summary xml:lang="de">Offline-Taschenrechner, Einheitenumrechner und Werkzeuge für die Arbeit</summary>
   <developer id="com.vknxworks">
     <name>VKNXWorks</name>
   </developer>
   <description>
     <p>SumCtrl is an offline calculator, unit converter and work-tools app: a calculator with exact decimal maths, a scientific keypad, history, a unit converter and tools for everyday shop sums such as VAT, discounts, margins, instalments and percentages.</p>
+    <p xml:lang="nl">SumCtrl is een offline app met rekenmachine, eenhedenomrekenaar en werkhulpjes: een rekenmachine die exact met decimalen rekent, wetenschappelijke toetsen, geschiedenis, een eenhedenomrekenaar en hulpjes voor alledaagse winkelsommen zoals btw, korting, marge, afbetaling en percentages.</p>
+    <p xml:lang="fr">SumCtrl est une app hors ligne de calculatrice, de conversion d'unités et d'outils de travail : une calculatrice aux décimales exactes, un clavier scientifique, un historique, un convertisseur d'unités et des outils pour les calculs du commerce comme la TVA, les remises, les marges, les mensualités et les pourcentages.</p>
+    <p xml:lang="de">SumCtrl ist eine Offline-App mit Taschenrechner, Einheitenumrechner und Werkzeugen für die Arbeit: ein Rechner mit exakten Dezimalzahlen, wissenschaftliche Tasten, Verlauf, ein Einheitenumrechner und Werkzeuge für alltägliche Rechnungen im Laden wie Mehrwertsteuer, Rabatte, Margen, Raten und Prozente.</p>
     <p>It never goes online. It is the Linux port of SumCtrl for Android.</p>
+    <p xml:lang="nl">Het gaat nooit online. Het is de Linux-versie van SumCtrl voor Android.</p>
+    <p xml:lang="fr">Elle ne va jamais en ligne. C'est la version Linux de SumCtrl pour Android.</p>
+    <p xml:lang="de">Sie geht nie online. Es ist die Linux-Version von SumCtrl für Android.</p>
     <ul>
       <li>Exact decimal maths with a live result</li>
+      <li xml:lang="nl">Exact rekenen met decimalen, met meteen het resultaat</li>
+      <li xml:lang="fr">Calcul décimal exact avec résultat en direct</li>
+      <li xml:lang="de">Exakte Dezimalrechnung mit Live-Ergebnis</li>
       <li>Shop-style percentages</li>
+      <li xml:lang="nl">Procenten zoals in de winkel</li>
+      <li xml:lang="fr">Pourcentages comme en magasin</li>
+      <li xml:lang="de">Prozente wie im Laden</li>
       <li>Scientific keys, history and memory keys</li>
+      <li xml:lang="nl">Wetenschappelijke toetsen, geschiedenis en geheugentoetsen</li>
+      <li xml:lang="fr">Touches scientifiques, historique et touches mémoire</li>
+      <li xml:lang="de">Wissenschaftliche Tasten, Verlauf und Speichertasten</li>
       <li>Unit converter</li>
+      <li xml:lang="nl">Eenhedenomrekenaar</li>
+      <li xml:lang="fr">Convertisseur d'unités</li>
+      <li xml:lang="de">Einheitenumrechner</li>
       <li>Work tools: VAT, discounts, margins and instalments</li>
+      <li xml:lang="nl">Werkhulpjes: btw, korting, marge en afbetaling</li>
+      <li xml:lang="fr">Outils de travail : TVA, remises, marges et mensualités</li>
+      <li xml:lang="de">Werkzeuge für die Arbeit: Mehrwertsteuer, Rabatte, Margen und Raten</li>
       <li>Programmer mode</li>
+      <li xml:lang="nl">Programmeurmodus</li>
+      <li xml:lang="fr">Mode programmeur</li>
+      <li xml:lang="de">Programmierermodus</li>
       <li>App lock, in English, Dutch, French and German</li>
+      <li xml:lang="nl">App-vergrendeling, in het Engels, Nederlands, Frans en Duits</li>
+      <li xml:lang="fr">Verrouillage de l'app, en anglais, néerlandais, français et allemand</li>
+      <li xml:lang="de">App-Sperre, auf Englisch, Niederländisch, Französisch und Deutsch</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.SumCtrl.desktop</launchable>

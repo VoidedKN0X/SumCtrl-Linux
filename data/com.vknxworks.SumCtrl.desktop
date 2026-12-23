@@ -2,7 +2,13 @@
 Type=Application
 Name=SumCtrl
 GenericName=Calculator
+GenericName[nl]=Rekenmachine
+GenericName[fr]=Calculatrice
+GenericName[de]=Taschenrechner
 Comment=Offline calculator, unit converter and work tools
+Comment[nl]=Offline rekenmachine, eenhedenomrekenaar en werkhulpjes
+Comment[fr]=Calculatrice, convertisseur d'unités et outils de travail hors ligne
+Comment[de]=Offline-Taschenrechner, Einheitenumrechner und Werkzeuge für die Arbeit
 Exec=sumctrl
 Icon=com.vknxworks.SumCtrl
 Terminal=false
