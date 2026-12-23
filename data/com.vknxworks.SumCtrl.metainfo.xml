@@ -61,6 +61,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.10" date="2026-12-23">
+      <description>
+        <p>If "Forgot PIN?" is interrupted, SumCtrl now finishes it at the next start, before anything shows.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.10</url>
+    </release>
     <release version="1.0.9" date="2026-12-22">
       <description>
         <p>"Forgot PIN?" now deletes your history and settings first and takes the app lock off last; if something can't be deleted, the lock stays on. The French PIN screen fits, and long messages are no longer cut off with large text.</p>

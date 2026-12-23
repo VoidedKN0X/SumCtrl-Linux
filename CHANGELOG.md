@@ -4,6 +4,10 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-23)
+
+If "Forgot PIN?" is interrupted, SumCtrl now finishes it at the next start, before anything shows.
+
 ## v1.0.9 (2026-12-23)
 
 "Forgot PIN?" now deletes your history and settings first and takes the app lock off last; if something can't be deleted, the lock stays on. The French PIN screen fits, and long messages are no longer cut off with large text.
