@@ -4,6 +4,10 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-23)
+
+New under Tools: Statistics. Type or paste a list of numbers for the average, median, sum, lowest, highest and standard deviation. Results also stay readable at large text.
+
 ## v1.0.10 (2026-12-23)
 
 If "Forgot PIN?" is interrupted, SumCtrl now finishes it at the next start, before anything shows.

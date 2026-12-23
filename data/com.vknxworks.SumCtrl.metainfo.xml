@@ -61,6 +61,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.11" date="2026-12-23">
+      <description>
+        <p>New under Tools: Statistics. Type or paste a list of numbers for the average, median, sum, lowest, highest and standard deviation. Results also stay readable at large text.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.11</url>
+    </release>
     <release version="1.0.10" date="2026-12-23">
       <description>
         <p>If "Forgot PIN?" is interrupted, SumCtrl now finishes it at the next start, before anything shows.</p>
