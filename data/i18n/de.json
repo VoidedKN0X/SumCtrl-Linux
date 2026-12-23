@@ -413,5 +413,20 @@
 "{n} years": "{n} Jahre",
 "{value} {unit} in every unit": "{value} {unit} in allen Einheiten",
 "🕳️ You divided by zero. A black hole opened.": "🕳️ Du hast durch null geteilt. Ein schwarzes Loch ist entstanden.",
-"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal."
+"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal.",
+"Statistics": "Statistik",
+"Average, median, sum and spread of a list of numbers": "Durchschnitt, Median, Summe und Streuung einer Zahlenliste",
+"Paste": "Einfügen",
+"field|Clear": "Leeren",
+"Average": "Durchschnitt",
+"How many": "Anzahl",
+"total|Sum": "Summe",
+"Median": "Median",
+"Lowest": "Niedrigster Wert",
+"Highest": "Höchster Wert",
+"Standard deviation (sample)": "Standardabweichung (Stichprobe)",
+"Standard deviation (everything)": "Standardabweichung (alle Werte)",
+"Separate the numbers with spaces, new lines or semicolons. Nothing you type here is saved.": "Trenne die Zahlen mit Leerzeichen, neuen Zeilen oder Semikolons. Was du hier eingibst, wird nicht gespeichert.",
+"{n} part isn't a number and was skipped": "{n} Teil ist keine Zahl und wurde übersprungen",
+"{n} parts aren't numbers and were skipped": "{n} Teile sind keine Zahlen und wurden übersprungen"
 }

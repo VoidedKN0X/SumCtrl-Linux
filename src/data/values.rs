@@ -101,11 +101,6 @@ pub fn remove(name: &str) {
     STORE.update(|s| s.values.retain(|x| x.name != name));
 }
 
-/// Deletes the memory, every named value and any earlier values kept aside.
-pub fn clear() {
-    STORE.save(StoredValues::default(), true);
-}
-
 const RESERVED: [&str; 14] = ["e", "m", "ans", "pi", "π", "sin", "cos", "tan", "asin", "acos", "atan", "ln", "log", "mod"];
 
 /// A letter, then letters, digits or "_", at most [NAME_MAX], not a key's name.

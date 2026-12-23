@@ -7,6 +7,7 @@ pub mod history;
 pub mod keys;
 pub mod guard;
 pub mod lock;
+pub mod numberlist;
 pub mod numfmt;
 pub mod paths;
 pub mod reset;

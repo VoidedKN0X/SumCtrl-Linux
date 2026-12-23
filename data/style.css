@@ -62,6 +62,12 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 .accent-button:disabled { background: var(--ctrl-raised); color: var(--ctrl-inactive); }
 .outline-button { background: var(--card-bg-color); border: 1px solid var(--ctrl-border); min-height: 48px; font-weight: 600; border-radius: 999px; }
 .pill-button { background: var(--ctrl-strong); color: var(--ctrl-on-strong); min-height: 40px; font-weight: 600; border-radius: 999px; padding: 0 16px; }
+/* The list of numbers in Statistics: a field like the others, as tall as what is in it. */
+.number-list-frame { background: var(--card-bg-color); border-radius: 16px; border: 1px solid var(--ctrl-border); }
+.number-list-frame:focus-within { border-color: var(--accent-color); }
+textview.number-list, textview.number-list text { background: transparent; }
+textview.number-list { font-size: 12.5pt; }
+.pill-button.quiet { background: var(--card-bg-color); color: var(--window-fg-color); }
 .square-button { min-width: 44px; min-height: 44px; padding: 0; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); }
 .square-button.small { min-width: 40px; min-height: 40px; border: none; color: var(--ctrl-muted); }
 .square-button:disabled { opacity: 0.4; }

@@ -33,5 +33,20 @@
  "{n} hour ago": "{n} uur geleden",
  "{n} hours ago": "{n} uur geleden",
  "{n} minute ago": "{n} minuut geleden",
- "{n} minutes ago": "{n} minuten geleden"
+ "{n} minutes ago": "{n} minuten geleden",
+"Statistics": "Statistiek",
+"Average, median, sum and spread of a list of numbers": "Gemiddelde, mediaan, som en spreiding van een lijst getallen",
+"Paste": "Plakken",
+"field|Clear": "Wissen",
+"Average": "Gemiddelde",
+"How many": "Aantal",
+"total|Sum": "Som",
+"Median": "Mediaan",
+"Lowest": "Laagste",
+"Highest": "Hoogste",
+"Standard deviation (sample)": "Standaardafwijking (steekproef)",
+"Standard deviation (everything)": "Standaardafwijking (alles)",
+"Separate the numbers with spaces, new lines or semicolons. Nothing you type here is saved.": "Scheid de getallen met spaties, nieuwe regels of puntkomma's. Wat je hier typt, wordt niet bewaard.",
+"{n} part isn't a number and was skipped": "{n} deel is geen getal en is overgeslagen",
+"{n} parts aren't numbers and were skipped": "{n} delen zijn geen getallen en zijn overgeslagen"
 }

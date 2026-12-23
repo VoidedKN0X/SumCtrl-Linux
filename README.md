@@ -45,7 +45,7 @@ Part of the Ctrl series by VKNXWorks.
   angles, torque (N·m, kgf·m, lbf·ft) and frequency (Hz, rpm), with every unit of the category listed at once
 - **Work tools:** VAT (add or remove 21 %, 12 %, 6 % or your own rate), discounts with an extra discount on
   top, margin and markup, instalments with interest, percentages (X % of Y, what percent, percentage
-  change), tip and split, date difference (days, weeks, months, workdays), a month-by-month loan table, and
+  change), statistics on a typed or pasted list (average, median, sum, lowest, highest, standard deviation), tip and split, date difference (days, weeks, months, workdays), a month-by-month loan table, and
   currency conversion with a rate you type
 - **Programmer mode:** 64-bit whole numbers in hex, decimal, octal and binary at once, with AND, OR, XOR,
   NOT, shifts and mod

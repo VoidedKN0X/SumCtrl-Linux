@@ -413,5 +413,20 @@
 "{n} years": "{n} jaar",
 "{value} {unit} in every unit": "{value} {unit} in elke eenheid",
 "🕳️ You divided by zero. A black hole opened.": "🕳️ Je deelde door nul. Er ging een zwart gat open.",
-"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw."
+"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw.",
+"Statistics": "Statistiek",
+"Average, median, sum and spread of a list of numbers": "Gemiddelde, mediaan, som en spreiding van een lijst getallen",
+"Paste": "Plakken",
+"field|Clear": "Wissen",
+"Average": "Gemiddelde",
+"How many": "Aantal",
+"total|Sum": "Som",
+"Median": "Mediaan",
+"Lowest": "Laagste",
+"Highest": "Hoogste",
+"Standard deviation (sample)": "Standaardafwijking (steekproef)",
+"Standard deviation (everything)": "Standaardafwijking (alles)",
+"Separate the numbers with spaces, new lines or semicolons. Nothing you type here is saved.": "Scheid de getallen met spaties, nieuwe regels of puntkomma's. Wat je hier typt, wordt niet bewaard.",
+"{n} part isn't a number and was skipped": "{n} deel is geen getal en is overgeslagen",
+"{n} parts aren't numbers and were skipped": "{n} delen zijn geen getallen en zijn overgeslagen"
 }

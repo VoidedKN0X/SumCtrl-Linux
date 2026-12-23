@@ -27,5 +27,20 @@
  "{n} hour ago": "Vor {n} Stunde",
  "{n} hours ago": "Vor {n} Stunden",
  "{n} minute ago": "Vor {n} Minute",
- "{n} minutes ago": "Vor {n} Minuten"
+ "{n} minutes ago": "Vor {n} Minuten",
+"Statistics": "Statistik",
+"Average, median, sum and spread of a list of numbers": "Durchschnitt, Median, Summe und Streuung einer Zahlenliste",
+"Paste": "Einfügen",
+"field|Clear": "Leeren",
+"Average": "Durchschnitt",
+"How many": "Anzahl",
+"total|Sum": "Summe",
+"Median": "Median",
+"Lowest": "Niedrigster Wert",
+"Highest": "Höchster Wert",
+"Standard deviation (sample)": "Standardabweichung (Stichprobe)",
+"Standard deviation (everything)": "Standardabweichung (alle Werte)",
+"Separate the numbers with spaces, new lines or semicolons. Nothing you type here is saved.": "Trenne die Zahlen mit Leerzeichen, neuen Zeilen oder Semikolons. Was du hier eingibst, wird nicht gespeichert.",
+"{n} part isn't a number and was skipped": "{n} Teil ist keine Zahl und wurde übersprungen",
+"{n} parts aren't numbers and were skipped": "{n} Teile sind keine Zahlen und wurden übersprungen"
 }

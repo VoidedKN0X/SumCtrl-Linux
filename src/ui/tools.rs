@@ -9,6 +9,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 
 use crate::data::dec::{Dec, Round};
+use crate::data::numberlist;
 use crate::data::numfmt::{self, NumFmt, CURRENCIES};
 use crate::data::settings;
 use crate::data::workmath::{self as wm, MAX_LOAN_MONTHS};
@@ -25,6 +26,7 @@ pub enum Tool {
     Margin,
     Instalments,
     Percent,
+    Statistics,
     Tip,
     Dates,
     Loan,
@@ -33,7 +35,7 @@ pub enum Tool {
 }
 
 impl Tool {
-    pub const ALL: [Tool; 10] = [Tool::Vat, Tool::Discount, Tool::Margin, Tool::Instalments, Tool::Percent, Tool::Tip, Tool::Dates, Tool::Loan, Tool::Currency, Tool::Programmer];
+    pub const ALL: [Tool; 11] = [Tool::Vat, Tool::Discount, Tool::Margin, Tool::Instalments, Tool::Percent, Tool::Statistics, Tool::Tip, Tool::Dates, Tool::Loan, Tool::Currency, Tool::Programmer];
     pub fn id(self) -> &'static str {
         match self {
             Tool::Vat => "vat",
@@ -41,6 +43,7 @@ impl Tool {
             Tool::Margin => "margin",
             Tool::Instalments => "instalments",
             Tool::Percent => "percent",
+            Tool::Statistics => "statistics",
             Tool::Tip => "tip",
             Tool::Dates => "dates",
             Tool::Loan => "loan",
@@ -58,6 +61,7 @@ impl Tool {
             Tool::Margin => t("Margin and markup"),
             Tool::Instalments => t("Instalments"),
             Tool::Percent => t("Percentages"),
+            Tool::Statistics => t("Statistics"),
             Tool::Tip => t("Tip and split"),
             Tool::Dates => t("Date difference"),
             Tool::Loan => t("Loan table"),
@@ -72,6 +76,7 @@ impl Tool {
             Tool::Margin => t("Profit, margin and markup from cost and price"),
             Tool::Instalments => t("Monthly payment, total and interest for paying in parts"),
             Tool::Percent => t("X % of Y, what percent, and percentage change"),
+            Tool::Statistics => t("Average, median, sum and spread of a list of numbers"),
             Tool::Tip => t("Add a tip and split the bill between people"),
             Tool::Dates => t("Days, weeks, months and workdays between two dates"),
             Tool::Loan => t("Monthly payment with interest and principal for every month"),
@@ -86,6 +91,7 @@ impl Tool {
             Tool::Margin => "sumctrl-trending-up-symbolic",
             Tool::Instalments => "sumctrl-calendar-symbolic",
             Tool::Percent => "sumctrl-percent-symbolic",
+            Tool::Statistics => "sumctrl-bar-chart-symbolic",
             Tool::Tip => "sumctrl-restaurant-symbolic",
             Tool::Dates => "sumctrl-date-range-symbolic",
             Tool::Loan => "sumctrl-bank-symbolic",
@@ -122,6 +128,7 @@ pub fn open(win: &Window, tool: Tool) {
         Tool::Margin => margin_tool(&col),
         Tool::Instalments => instalments_tool(&col),
         Tool::Percent => percent_tool(&col),
+        Tool::Statistics => statistics_tool(&col),
         Tool::Tip => tip_tool(&col),
         Tool::Dates => dates_tool(win, &col),
         Tool::Loan => loan_tool(&col),
@@ -430,6 +437,72 @@ fn percent_tool(col: &gtk::Box) {
         r3.set_label(&pair("a3", "b3").map(|(x, y)| wm::change(&x, &y).map(|p| format!("{}{}", if p.signum() > 0 { "+" } else { "" }, fmt.percent(&p))).unwrap_or_else(|| "—".into())).unwrap_or_else(|| "—".into()));
     });
     form.run();
+}
+
+// ---------- Statistics ----------
+
+fn statistics_tool(col: &gtk::Box) {
+    col.append(&ctrl_label(t("Numbers")));
+    // A text field with the full keyboard: a number pad has no Enter or space to separate them.
+    let view = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).accepts_tab(false).input_hints(gtk::InputHints::NO_SPELLCHECK | gtk::InputHints::NO_EMOJI).top_margin(12).bottom_margin(12).left_margin(14).right_margin(14).build();
+    view.add_css_class("number-list");
+    view.update_property(&[gtk::accessible::Property::Label(t("Numbers"))]);
+    let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).min_content_height(112).max_content_height(260).propagate_natural_height(true).child(&view).css_classes(["number-list-frame"]).overflow(gtk::Overflow::Hidden).build();
+    col.append(&sc);
+    let buffer = view.buffer();
+    let buttons = hbox(10);
+    let paste = pill_button(t("Paste"), {
+        let (view, buffer) = (view.downgrade(), buffer.clone());
+        move || {
+            let Some(view) = view.upgrade() else { return };
+            let buffer = buffer.clone();
+            view.clipboard().read_text_async(gtk::gio::Cancellable::NONE, move |r| {
+                let Some(pasted) = r.ok().flatten().filter(|p| !p.trim().is_empty()) else { return };
+                let now = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
+                let all = if now.trim().is_empty() { pasted.to_string() } else { format!("{}\n{pasted}", now.trim_end()) };
+                buffer.set_text(&all.chars().take(numberlist::MAX_LENGTH).collect::<String>());
+            });
+        }
+    });
+    buttons.append(&paste);
+    let empty = pill_button(t("field|Clear"), {
+        let buffer = buffer.clone();
+        move || buffer.set_text("")
+    });
+    empty.add_css_class("quiet");
+    buttons.append(&empty);
+    col.append(&buttons);
+    let out = vbox(12);
+    col.append(&out);
+    col.append(&note_text(t("Separate the numbers with spaces, new lines or semicolons. Nothing you type here is saved.")));
+    let show = move |buffer: &gtk::TextBuffer| {
+        clear(&out);
+        let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
+        empty.set_visible(!text.is_empty());
+        let list = numberlist::parse(&text);
+        if list.skipped > 0 {
+            out.append(&note_text(&plural(list.skipped as i64, "{n} part isn't a number and was skipped", "{n} parts aren't numbers and were skipped", &[])));
+        }
+        out.set_visible(list.skipped > 0 || !list.numbers.is_empty());
+        let Some(s) = numberlist::stats(&list.numbers) else { return };
+        let fmt = NumFmt::current();
+        let res = results();
+        res.append(&result_row(t("Average"), &fmt.number(&s.mean), true));
+        res.append(&result_row(t("How many"), &fmt.number(&Dec::int(s.count as i64)), false));
+        res.append(&result_row(t("total|Sum"), &fmt.result(&s.sum), false));
+        res.append(&result_row(t("Median"), &fmt.number(&s.median), false));
+        res.append(&result_row(t("Lowest"), &fmt.result(&s.lowest), false));
+        res.append(&result_row(t("Highest"), &fmt.result(&s.highest), false));
+        res.append(&result_row(t("Standard deviation (sample)"), &s.deviation_sample.map(|v| fmt.number(&v)).unwrap_or_else(|| "—".into()), false));
+        res.append(&result_row(t("Standard deviation (everything)"), &fmt.number(&s.deviation_all), false));
+        out.append(&res);
+    };
+    show(&buffer);
+    buffer.connect_changed(show);
+    // For checking on a device: SUMCTRL_FORM="list=1 2 3" fills the field.
+    if let Some(text) = crate::hook!("SUMCTRL_FORM").ok().and_then(|f| f.strip_prefix("list=").map(str::to_string)) {
+        buffer.set_text(&text);
+    }
 }
 
 // ---------- Tip and split ----------

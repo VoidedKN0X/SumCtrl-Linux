@@ -448,17 +448,19 @@ pub fn picker_field(title: &str, value: &str, icon_name: Option<&str>, on: impl 
 }
 
 /// One line of a results card (ResultRow): the label and the value; [emphasis] for the main one.
+///
+/// The value goes on a line of its own when both don't fit next to each other (large text), rather than
+/// breaking the label's words.
 pub fn result_row(label_text: &str, value: &str, emphasis: bool) -> gtk::Box {
-    let r = hbox(12);
+    let r = hbox(0);
     r.add_css_class("result-row");
     if emphasis {
         r.add_css_class("emphasis");
     }
-    let l = label(label_text, &["result-label"]);
-    l.set_hexpand(true);
-    r.append(&l);
-    let v = gtk::Label::builder().label(value).xalign(1.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["result-value"]).build();
-    r.append(&v);
+    let line = adw::WrapBox::builder().child_spacing(12).line_spacing(2).justify(adw::JustifyMode::Fill).justify_last_line(true).hexpand(true).build();
+    line.append(&label(label_text, &["result-label"]));
+    line.append(&gtk::Label::builder().label(value).xalign(1.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["result-value"]).build());
+    r.append(&line);
     r
 }
 
