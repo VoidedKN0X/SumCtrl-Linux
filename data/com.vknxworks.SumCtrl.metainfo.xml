@@ -91,6 +91,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.12" date="2026-12-24">
+      <description>
+        <p>"Forgot PIN?" says exactly what is erased and asks twice, after your phone's password. After wrong PINs, a wait that is over no longer starts again when you open SumCtrl again. If the phone's keyring doesn't answer, SumCtrl says so instead of counting your PIN as wrong. Dutch, French and German texts in the app store and the launcher.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.12</url>
+    </release>
     <release version="1.0.11" date="2026-12-23">
       <description>
         <p>New under Tools: Statistics. Type or paste a list of numbers for the average, median, sum, lowest, highest and standard deviation. Results also stay readable at large text.</p>

@@ -4,6 +4,10 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.12 (2026-12-24)
+
+"Forgot PIN?" says exactly what is erased and asks twice, after your phone's password. After wrong PINs, a wait that is over no longer starts again when you open SumCtrl again. If the phone's keyring doesn't answer, SumCtrl says so instead of counting your PIN as wrong. Dutch, French and German texts in the app store and the launcher.
+
 ## v1.0.11 (2026-12-23)
 
 New under Tools: Statistics. Type or paste a list of numbers for the average, median, sum, lowest, highest and standard deviation. Results also stay readable at large text.
