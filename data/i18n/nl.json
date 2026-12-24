@@ -93,7 +93,6 @@
 "Degree": "Graad",
 "Degrees": "Graden",
 "Delete": "Wissen",
-"Delete everything and reset": "Alles wissen en opnieuw beginnen",
 "Delete this value": "Deze waarde wissen",
 "Difference": "Verschil",
 "Discount": "Korting",
@@ -329,7 +328,6 @@
 "Temperature": "Temperatuur",
 "Terabyte": "Terabyte",
 "That named value no longer exists": "Die benoemde waarde bestaat niet meer",
-"The PIN can't be recovered. SumCtrl will delete your history, memory, named values and every setting on this phone and turn the app lock off.": "De pincode kan niet hersteld worden. SumCtrl wist je geschiedenis, geheugen, benoemde waarden en alle instellingen op deze telefoon en zet de app-vergrendeling uit.",
 "The PINs didn't match. Start again.": "De pincodes waren niet gelijk. Begin opnieuw.",
 "The down payment is more than the price, or the months or rate don't work: use 1 to {max} months and a rate that isn't negative.": "Het voorschot is meer dan de prijs, of de maanden of rentevoet kloppen niet: gebruik 1 tot {max} maanden en een rentevoet die niet negatief is.",
 "The selected text isn't a sum SumCtrl can read. Select numbers with +, −, ×, ÷, %, ^ or brackets, like 12,50 + 3,20.": "De geselecteerde tekst is geen som die SumCtrl kan lezen. Selecteer getallen met +, −, ×, ÷, %, ^ of haakjes, zoals 12,50 + 3,20.",
@@ -428,5 +426,14 @@
 "Standard deviation (everything)": "Standaardafwijking (alles)",
 "Separate the numbers with spaces, new lines or semicolons. Nothing you type here is saved.": "Scheid de getallen met spaties, nieuwe regels of puntkomma's. Wat je hier typt, wordt niet bewaard.",
 "{n} part isn't a number and was skipped": "{n} deel is geen getal en is overgeslagen",
-"{n} parts aren't numbers and were skipped": "{n} delen zijn geen getallen en zijn overgeslagen"
+"{n} parts aren't numbers and were skipped": "{n} delen zijn geen getallen en zijn overgeslagen",
+"Continue": "Doorgaan",
+"Erase it for good?": "Definitief wissen?",
+"Erase everything": "Alles wissen",
+"Couldn't confirm it's you": "Kon niet bevestigen dat jij het bent",
+"This can't be undone. SumCtrl then opens empty, with the app lock off.": "Dit kan niet ongedaan gemaakt worden. SumCtrl opent daarna leeg, met de app-vergrendeling uit.",
+"The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, SumCtrl erases:\n\n• your history and the current sum\n• the memory and your named values\n• SumCtrl's settings\n\nYou'll confirm with your phone's password first.": "De pincode kan niet worden hersteld. De app-vergrendeling kan alleen weg samen met alles wat ze beschermt. Op deze telefoon wist SumCtrl:\n\n• je geschiedenis en de huidige som\n• het geheugen en je benoemde waarden\n• de instellingen van SumCtrl\n\nJe bevestigt eerst met het wachtwoord van je telefoon.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "De sleutelbos van deze telefoon antwoordde niet, dus de pincode kon niet worden gecontroleerd. Probeer het opnieuw.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "De sleutelbos van deze telefoon antwoordde niet, dus de vergrendeling staat nog aan. Probeer het opnieuw.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Wat deze telefoon bewaarde om je pincode mee te controleren is weg, dus geen enkele pincode kan nog worden gecontroleerd. Je pincode is niet fout. Met \"Pincode vergeten?\" begin je opnieuw."
 }

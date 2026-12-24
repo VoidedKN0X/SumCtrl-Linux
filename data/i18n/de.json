@@ -93,7 +93,6 @@
 "Degree": "Grad",
 "Degrees": "Grad",
 "Delete": "Löschen",
-"Delete everything and reset": "Alles löschen und zurücksetzen",
 "Delete this value": "Diesen Wert löschen",
 "Difference": "Differenz",
 "Discount": "Rabatt",
@@ -329,7 +328,6 @@
 "Temperature": "Temperatur",
 "Terabyte": "Terabyte",
 "That named value no longer exists": "Dieser benannte Wert existiert nicht mehr",
-"The PIN can't be recovered. SumCtrl will delete your history, memory, named values and every setting on this phone and turn the app lock off.": "Die PIN kann nicht wiederhergestellt werden. SumCtrl löscht deinen Verlauf, den Speicher, die benannten Werte und alle Einstellungen auf diesem Smartphone und schaltet die App-Sperre aus.",
 "The PINs didn't match. Start again.": "Die PINs stimmen nicht überein. Fang noch einmal an.",
 "The down payment is more than the price, or the months or rate don't work: use 1 to {max} months and a rate that isn't negative.": "Die Anzahlung ist höher als der Preis, oder Monate oder Zinssatz passen nicht: Verwende 1 bis {max} Monate und einen Zinssatz, der nicht negativ ist.",
 "The selected text isn't a sum SumCtrl can read. Select numbers with +, −, ×, ÷, %, ^ or brackets, like 12,50 + 3,20.": "Der markierte Text ist keine Rechnung, die SumCtrl lesen kann. Markiere Zahlen mit +, −, ×, ÷, %, ^ oder Klammern, etwa 12,50 + 3,20.",
@@ -428,5 +426,14 @@
 "Standard deviation (everything)": "Standardabweichung (alle Werte)",
 "Separate the numbers with spaces, new lines or semicolons. Nothing you type here is saved.": "Trenne die Zahlen mit Leerzeichen, neuen Zeilen oder Semikolons. Was du hier eingibst, wird nicht gespeichert.",
 "{n} part isn't a number and was skipped": "{n} Teil ist keine Zahl und wurde übersprungen",
-"{n} parts aren't numbers and were skipped": "{n} Teile sind keine Zahlen und wurden übersprungen"
+"{n} parts aren't numbers and were skipped": "{n} Teile sind keine Zahlen und wurden übersprungen",
+"Continue": "Weiter",
+"Erase it for good?": "Endgültig löschen?",
+"Erase everything": "Alles löschen",
+"Couldn't confirm it's you": "Es ließ sich nicht bestätigen, dass du es bist",
+"This can't be undone. SumCtrl then opens empty, with the app lock off.": "Das lässt sich nicht rückgängig machen. SumCtrl öffnet sich danach leer, mit ausgeschalteter App-Sperre.",
+"The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, SumCtrl erases:\n\n• your history and the current sum\n• the memory and your named values\n• SumCtrl's settings\n\nYou'll confirm with your phone's password first.": "Die PIN lässt sich nicht wiederherstellen. Die App-Sperre kann nur zusammen mit allem verschwinden, was sie schützt. Auf diesem Smartphone löscht SumCtrl:\n\n• deinen Verlauf und die aktuelle Rechnung\n• den Speicher und deine benannten Werte\n• die Einstellungen von SumCtrl\n\nDu bestätigst zuerst mit dem Passwort deines Smartphones.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher konnte die PIN nicht geprüft werden. Versuche es erneut.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher ist die Sperre noch an. Versuche es erneut.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Was dieses Telefon zum Prüfen deiner PIN aufbewahrt hat, ist weg, daher kann keine PIN mehr geprüft werden. Deine PIN ist nicht falsch. Mit „PIN vergessen?“ fängst du neu an."
 }
