@@ -6,6 +6,7 @@ pub mod convert;
 #[cfg(feature = "testhooks")]
 pub mod frametest;
 pub mod home;
+pub mod cover;
 pub mod lock;
 pub mod programmer;
 pub mod readout;
