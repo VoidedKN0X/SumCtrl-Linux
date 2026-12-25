@@ -4,6 +4,10 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-25)
+
+Security: a damaged or missing file of the app lock no longer opens SumCtrl: the lock has a second copy of its file and also asks the phone's keyring. While the app is locked, open menus and windows are hidden too. Settings or history that can't be read are kept as a copy and told once, and what can still be read stays. A sum or a setting that can't be saved, for example on a full phone, is told, and is saved with the next one when there is room. "Forgot PIN?" only takes the lock off when the history, the settings and every copy are gone; the cases where something can't be deleted were tested automatically, not on a phone.
+
 ## v1.0.12 (2026-12-24)
 
 "Forgot PIN?" says exactly what is erased and asks twice, after your phone's password. After wrong PINs, a wait that is over no longer starts again when you open SumCtrl again. If the phone's keyring doesn't answer, SumCtrl says so instead of counting your PIN as wrong. Dutch, French and German texts in the app store and the launcher.

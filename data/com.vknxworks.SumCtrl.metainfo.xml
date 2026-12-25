@@ -91,6 +91,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.13" date="2026-12-25">
+      <description>
+        <p>Security: a damaged or missing file of the app lock no longer opens SumCtrl: the lock has a second copy of its file and also asks the phone's keyring. While the app is locked, open menus and windows are hidden too. Settings or history that can't be read are kept as a copy and told once, and what can still be read stays. A sum or a setting that can't be saved, for example on a full phone, is told, and is saved with the next one when there is room. "Forgot PIN?" only takes the lock off when the history, the settings and every copy are gone; the cases where something can't be deleted were tested automatically, not on a phone.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.13</url>
+    </release>
     <release version="1.0.12" date="2026-12-24">
       <description>
         <p>"Forgot PIN?" says exactly what is erased and asks twice, after your phone's password. After wrong PINs, a wait that is over no longer starts again when you open SumCtrl again. If the phone's keyring doesn't answer, SumCtrl says so instead of counting your PIN as wrong. Dutch, French and German texts in the app store and the launcher.</p>
