@@ -44,7 +44,7 @@ pub struct Store<T> {
 }
 
 /// Nothing is at [p] any more. (Not to be seen is not gone.)
-fn remove(p: &std::path::Path) -> bool {
+pub fn remove(p: &std::path::Path) -> bool {
     std::fs::remove_file(p).is_ok() || p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
 }
 
@@ -116,6 +116,7 @@ impl<T: Stored> Store<T> {
             }
             self.load_locked();
             if self.with(|i| i.blocked) {
+                events::send(Event::NotSaved);
                 return;
             }
             // Always the newest data, whatever order the saves run in.
@@ -130,7 +131,7 @@ impl<T: Stored> Store<T> {
     /// something is still there. Call it on a worker thread.
     pub fn erase(&'static self) -> bool {
         let _io = self.io.lock().unwrap();
-        // As long as the file is there all stays: with the right PIN it is as it was.
+        // As long as the file is there it stays whole: with the right PIN it is as it was.
         if !remove(&self.path()) {
             return false;
         }
@@ -262,7 +263,7 @@ impl<T: Stored> Store<T> {
     fn write(&self, v: &T) -> bool {
         let p = self.path();
         if v.is_empty() {
-            return std::fs::remove_file(&p).is_ok() || !p.exists();
+            return remove(&p);
         }
         let Ok(plain) = serde_json::to_vec(v) else { return false };
         let sealed = keys::get(true).and_then(|k| keys::seal(&k, &plain));
