@@ -247,6 +247,7 @@ pub fn view(win: &Window) -> gtk::Widget {
     {
         let v = view.clone();
         lp.connect_pressed(move |_, _, _| {
+            crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
             let fmt = NumFmt::current();
             let cat = v.category();
             let (from, to) = v.units();

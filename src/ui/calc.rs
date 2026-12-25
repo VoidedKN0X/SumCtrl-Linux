@@ -507,6 +507,7 @@ pub fn view(win: &Window) -> ViewParts {
     // Long-press it to clear everything.
     let lp = gtk::GestureLongPress::new();
     lp.connect_pressed(|g, _, _| {
+        crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
         g.set_state(gtk::EventSequenceState::Claimed);
         clear_all();
     });
@@ -609,6 +610,7 @@ pub fn view(win: &Window) -> ViewParts {
         let v = view.clone();
         lp.connect_pressed(move |g, _, _| {
             if let Some(text) = v.copy_text() {
+                crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
                 g.set_state(gtk::EventSequenceState::Claimed);
                 copy(&text);
                 v.0.win.toast(t("Copied to the clipboard"));
