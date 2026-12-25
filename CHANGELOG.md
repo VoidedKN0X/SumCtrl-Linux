@@ -4,6 +4,10 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-25)
+
+What is written to the history while this phone's keyring doesn't answer is an ordinary file until the keyring answers; it is now encrypted as soon as it does, instead of with the next sum or start. **Fixed:** the keys of the PIN page stay in place while its text changes; at large text, taps could miss. **New:** short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. Not tried: fingerprint, and whether the vibrations are felt.
+
 ## v1.0.13 (2026-12-25)
 
 Security: a damaged or missing file of the app lock no longer opens SumCtrl: the lock has a second copy of its file and also asks the phone's keyring. While the app is locked, open menus and windows are hidden too. Settings or history that can't be read are kept as a copy and told once, and what can still be read stays. A sum or a setting that can't be saved, for example on a full phone, is told, and is saved with the next one when there is room. "Forgot PIN?" only takes the lock off when the history, the settings and every copy are gone; the cases where something can't be deleted were tested automatically, not on a phone.
