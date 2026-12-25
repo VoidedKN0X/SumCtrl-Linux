@@ -8,6 +8,9 @@ pub mod history;
 pub mod keys;
 pub mod guard;
 pub mod lock;
+#[allow(dead_code)]
+pub mod lockstate;
+pub(crate) use crate::intact;
 pub mod numberlist;
 pub mod numfmt;
 pub mod paths;

@@ -13,6 +13,8 @@ pub enum Event {
     History,
     Values,
     Settings,
+    /// The history or the values couldn't be written (a full phone).
+    NotSaved,
 }
 
 type Listener = (Event, Box<dyn Fn() -> bool>);

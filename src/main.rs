@@ -19,6 +19,9 @@ mod app;
 mod data;
 mod events;
 mod i18n;
+// (Shared: each app uses the part it needs.)
+#[allow(dead_code)]
+mod intact;
 mod rt;
 mod theme;
 mod ui;
@@ -53,6 +56,8 @@ const HELP: &str = "Usage: sumctrl [--convert | --tools | --calculate [TEXT] [--
 fn main() -> glib::ExitCode {
     data::guard::harden_process();
     let _ = rt::rt();
+    // How the lock's file is, before anything is written.
+    data::lock::init();
     // "Forgot PIN?" that was cut off is finished before anything shows.
     if data::reset::pending() {
         rt::rt().block_on(data::reset::run());
@@ -60,14 +65,8 @@ fn main() -> glib::ExitCode {
     // The app lock's state in the keyring and in the app's files are brought in line, off the start
     // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
     std::thread::spawn(|| {
-        if data::lock::reconcile() {
-            gtk::glib::MainContext::default().invoke(|| {
-                match ui::window::Window::current() {
-                    Some(w) => w.show_lock(),
-                    None => data::lock::lock(),
-                }
-            });
-        }
+        let turned_on = data::lock::reconcile();
+        gtk::glib::MainContext::default().invoke(move || ui::lock::settled(turned_on));
     });
     gio::resources_register_include!("sumctrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();

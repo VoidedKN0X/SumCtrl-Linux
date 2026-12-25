@@ -48,5 +48,16 @@
 "Standard deviation (everything)": "Standaardafwijking (alles)",
 "Separate the numbers with spaces, new lines or semicolons. Nothing you type here is saved.": "Scheid de getallen met spaties, nieuwe regels of puntkomma's. Wat je hier typt, wordt niet bewaard.",
 "{n} part isn't a number and was skipped": "{n} deel is geen getal en is overgeslagen",
-"{n} parts aren't numbers and were skipped": "{n} delen zijn geen getallen en zijn overgeslagen"
+"{n} parts aren't numbers and were skipped": "{n} delen zijn geen getallen en zijn overgeslagen",
+"Waiting for the keyring": "Wachten op de sleutelbos",
+"It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and SumCtrl goes on by itself as soon as it answers.": "Het is niet duidelijk of de app-vergrendeling aanstaat, omdat het bestand ervan niet gelezen kon worden. De sleutelbos van deze telefoon weet het, en SumCtrl gaat vanzelf verder zodra die antwoordt.",
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"Unlocked, but this couldn't be saved. Is this phone's storage full?": "Ontgrendeld, maar dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-vergrendeling: wat ervan was opgeslagen, was beschadigd, dus de vergrendeling staat nu uit. Stel opnieuw een pincode in.",
+"Something saved couldn't be read": "Iets dat was opgeslagen kon niet gelezen worden",
+"What couldn't be read was not deleted.": "Wat niet gelezen kon worden, is niet verwijderd.",
+"Try again": "Opnieuw proberen",
+"Settings: some are back to what they were at the start, and finished sums aren't kept in History any more. Check them.": "Instellingen: sommige staan weer zoals in het begin, en berekeningen worden niet meer in Geschiedenis bewaard. Kijk ze na.",
+"History: some earlier sums may be missing.": "Geschiedenis: sommige eerdere berekeningen kunnen ontbreken.",
+"Named values and the memory: some may be missing.": "Benoemde waarden en het geheugen: er kunnen er ontbreken."
 }

@@ -8,6 +8,7 @@ pub mod frametest;
 pub mod home;
 pub mod cover;
 pub mod lock;
+pub mod unreadable;
 pub mod programmer;
 pub mod readout;
 pub mod settings;

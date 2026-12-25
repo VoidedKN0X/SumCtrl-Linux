@@ -3,7 +3,7 @@
 //! live in ~/.local/share/sumctrl (Android's filesDir, readable only by you); settings live in
 //! ~/.config/sumctrl.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 fn ensure(p: PathBuf) -> PathBuf {
     let _ = std::fs::create_dir_all(&p);
@@ -25,18 +25,6 @@ pub fn config_dir() -> PathBuf {
         return ensure(PathBuf::from(d).join("config"));
     }
     ensure(gtk::glib::user_config_dir().join("sumctrl"))
-}
-
-/// Writes through a temporary file, a sync and a rename, so a crash never leaves half a file.
-pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
-    let tmp = path.with_file_name(format!("{}.tmp", path.file_name().and_then(|n| n.to_str()).unwrap_or("file")));
-    {
-        let mut f = std::fs::File::create(&tmp)?;
-        f.write_all(bytes)?;
-        f.sync_all()?;
-    }
-    std::fs::rename(&tmp, path)
 }
 
 pub fn now_ms() -> i64 {

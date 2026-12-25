@@ -17,6 +17,7 @@ use std::sync::Mutex;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
+use crate::intact;
 use crate::data::{keys, paths};
 use crate::events::{self, Event};
 
@@ -42,6 +43,28 @@ pub struct Store<T> {
     io: Mutex<()>,
 }
 
+/// Nothing is at [p] any more. (Not to be seen is not gone.)
+fn remove(p: &std::path::Path) -> bool {
+    std::fs::remove_file(p).is_ok() || p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+}
+
+/// The copies of [file] in [dir] that are kept because they couldn't be read, of both kinds.
+fn kept_copies(dir: &std::path::Path, file: &str) -> std::io::Result<Vec<PathBuf>> {
+    let list = match std::fs::read_dir(dir) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
+        l => l?,
+    };
+    let prefix = format!("{file}.unreadable");
+    let mut v = vec![];
+    for e in list {
+        let e = e?;
+        if e.file_name().to_string_lossy().starts_with(&prefix) {
+            v.push(e.path());
+        }
+    }
+    Ok(v)
+}
+
 impl<T: Stored> Store<T> {
     pub const fn new(file: &'static str, event: Event) -> Self {
         Store { file, event, inner: Mutex::new(None), io: Mutex::new(()) }
@@ -62,7 +85,7 @@ impl<T: Stored> Store<T> {
         self.with(|i| i.aside)
     }
 
-    fn path(&self) -> PathBuf {
+    pub fn path(&self) -> PathBuf {
         paths::files_dir().join(self.file)
     }
 
@@ -82,10 +105,10 @@ impl<T: Stored> Store<T> {
         std::thread::spawn(move || {
             let _io = self.io.lock().unwrap();
             if drop_aside {
-                for f in self.aside_files() {
+                for f in self.aside_files().unwrap_or_default() {
                     let _ = std::fs::remove_file(f);
                 }
-                let aside = !self.aside_files().is_empty();
+                let aside = !self.aside_files().is_ok_and(|v| v.is_empty());
                 self.with(|i| {
                     i.aside = aside;
                     i.blocked = false;
@@ -97,7 +120,9 @@ impl<T: Stored> Store<T> {
             }
             // Always the newest data, whatever order the saves run in.
             let v = self.get();
-            self.write(&v);
+            if !self.write(&v) {
+                events::send(Event::NotSaved);
+            }
         });
     }
 
@@ -105,11 +130,13 @@ impl<T: Stored> Store<T> {
     /// something is still there. Call it on a worker thread.
     pub fn erase(&'static self) -> bool {
         let _io = self.io.lock().unwrap();
-        for f in self.aside_files() {
-            let _ = std::fs::remove_file(f);
+        // As long as the file is there all stays: with the right PIN it is as it was.
+        if !remove(&self.path()) {
+            return false;
         }
-        let _ = std::fs::remove_file(self.path());
-        let gone = !self.path().exists() && self.aside_files().is_empty();
+        // (A folder that can't be listed may still hold copies.)
+        let copies = self.aside_files().is_ok_and(|v| v.iter().fold(true, |ok, f| remove(f) & ok));
+        let gone = copies & intact::forget(&paths::files_dir());
         self.with(|i| {
             i.value = T::default();
             i.loaded = true;
@@ -150,7 +177,7 @@ impl<T: Stored> Store<T> {
                 }
             }
         }
-        let aside = !self.aside_files().is_empty();
+        let aside = !self.aside_files().is_ok_and(|v| v.is_empty());
         self.with(|i| i.aside = aside);
         events::send(self.event);
     }
@@ -159,13 +186,30 @@ impl<T: Stored> Store<T> {
         serde_json::from_slice(plain).ok()
     }
 
+    /// [plain] is what the file holds. What can't be read of it costs only itself, and a copy of the whole file
+    /// is kept (intact.rs); without that copy nothing is written over it.
+    fn decode_file(&self, plain: &[u8]) -> Option<T> {
+        let (v, state) = intact::parse(&self.path(), plain);
+        if state == intact::State::Untouchable {
+            self.with(|i| i.blocked = true);
+            return None;
+        }
+        Some(v)
+    }
+
     fn read_file(&self) -> Option<T> {
         let p = self.path();
-        let bytes = std::fs::read(&p).ok()?;
+        let bytes = match intact::bytes(&p) {
+            Ok(b) => b?,
+            Err(_) => {
+                self.with(|i| i.blocked = true);
+                return None;
+            }
+        };
         if keys::is_sealed(&bytes) {
             let plain = keys::get(false).and_then(|k| keys::open(&k, &bytes));
             match plain {
-                Some(pl) => return self.decode(&pl),
+                Some(pl) => return self.decode_file(&pl),
                 None => {
                     if !self.move_aside() {
                         self.with(|i| i.blocked = true);
@@ -174,11 +218,11 @@ impl<T: Stored> Store<T> {
                 }
             }
         }
-        let v = self.decode(&bytes)?;
+        let v = self.decode_file(&bytes)?;
         // An ordinary file becomes an encrypted one (written, read back and compared first).
         if let Some(k) = keys::get(true)
             && let Some(sealed) = keys::seal(&k, &bytes) {
-                let _ = paths::write_atomic(&p, &sealed);
+                let _ = intact::write(&p, &sealed);
             }
         Some(v)
     }
@@ -192,15 +236,12 @@ impl<T: Stored> Store<T> {
         std::fs::rename(self.path(), aside).is_ok()
     }
 
-    fn aside_files(&self) -> Vec<PathBuf> {
-        let prefix = format!("{}.unreadable", self.file);
-        std::fs::read_dir(paths::files_dir())
-            .map(|rd| rd.flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_file()) && e.file_name().to_string_lossy().starts_with(&prefix)).map(|e| e.path()).collect())
-            .unwrap_or_default()
+    fn aside_files(&self) -> std::io::Result<Vec<PathBuf>> {
+        kept_copies(&paths::files_dir(), self.file)
     }
 
     fn recover_aside(&self) -> Vec<(PathBuf, T)> {
-        let files = self.aside_files();
+        let files = self.aside_files().unwrap_or_default();
         if files.is_empty() {
             return vec![];
         }
@@ -225,6 +266,38 @@ impl<T: Stored> Store<T> {
         }
         let Ok(plain) = serde_json::to_vec(v) else { return false };
         let sealed = keys::get(true).and_then(|k| keys::seal(&k, &plain));
-        paths::write_atomic(&p, sealed.as_deref().unwrap_or(&plain)).is_ok()
+        intact::write(&p, sealed.as_deref().unwrap_or(&plain)).is_ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn kept_copies_count_until_they_are_gone() {
+        use std::os::unix::fs::PermissionsExt;
+        unsafe extern "C" {
+            fn setfsuid(uid: u32) -> i32;
+        }
+        // (Also refused when the tests run as root.)
+        unsafe { setfsuid(65534) };
+        let mode = |d: &std::path::Path, m| std::fs::set_permissions(d, std::fs::Permissions::from_mode(m)).unwrap();
+        let kept = |d: &std::path::Path| kept_copies(d, "history.json");
+        let d = std::env::temp_dir().join(format!("sumctrl-kept-{}", std::process::id()));
+        assert!(kept(&d).unwrap().is_empty(), "a folder that isn't there holds none");
+        std::fs::create_dir_all(&d).unwrap();
+        for n in ["history.json", "history.json.unreadable", "history.json.unreadable.17", "history.json.unreadable-20261225-1"] {
+            std::fs::write(d.join(n), b"x").unwrap();
+        }
+        assert_eq!(kept(&d).unwrap().len(), 3);
+        // Can't be listed: not the same as none.
+        mode(&d, 0o300);
+        assert!(kept(&d).is_err());
+        mode(&d, 0o500);
+        assert!(!remove(&d.join("history.json")) && remove(&d.join("other")));
+        mode(&d, 0o700);
+        assert!(remove(&d.join("history.json")) && !d.join("history.json").exists());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 }

@@ -7,6 +7,8 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::glib;
 
+use crate::events::{self, Event};
+use crate::i18n::t;
 use crate::data::lock;
 
 /// Something to open once SumCtrl is unlocked.
@@ -91,7 +93,7 @@ impl Window {
         let toast = adw::Toast::new("");
         // Fewer characters a line when the text is large, or the message is measured wider than the
         // screen, too low for its lines, and the first and last line are cut off.
-        let chars = (34.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
+        let chars = (30.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
         let label = gtk::Label::builder().label(t).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(chars).justify(gtk::Justification::Center).build();
         toast.set_custom_title(Some(&label));
         toast.set_timeout(4);
@@ -119,6 +121,22 @@ impl Window {
         if lock::enabled() && lock::is_locked() {
             self.show_lock();
         }
+        tell_unreadable(&self.0.win);
+        // (The history and the values are read later.)
+        for e in [Event::History, Event::Values] {
+            let w = self.0.win.downgrade();
+            events::on(e, &self.0.win, move || {
+                if let Some(w) = w.upgrade() {
+                    tell_unreadable(&w);
+                }
+            });
+        }
+        let w = self.clone();
+        events::on(Event::NotSaved, &self.0.win, move || {
+            // (Instead of a "Saved" that is on the screen already.)
+            w.0.toasts.dismiss_all();
+            w.toast(t("This couldn't be saved. Is this phone's storage full?"));
+        });
     }
 
     pub fn show_main(&self) {
@@ -157,4 +175,18 @@ impl Window {
             }
         }
     }
+}
+
+/// Says once what of the app's own files couldn't be read.
+/// Not behind the app lock: the note stays until it is unlocked (lock.rs asks again then).
+pub fn tell_unreadable(win: &adw::ApplicationWindow) {
+    if crate::ui::cover::shown(win) {
+        return;
+    }
+    crate::ui::unreadable::tell(win, &[
+        (crate::data::settings::path(), t("Settings: some are back to what they were at the start, and finished sums aren't kept in History any more. Check them.")),
+        (crate::data::history::STORE.path(), t("History: some earlier sums may be missing.")),
+        (crate::data::values::STORE.path(), t("Named values and the memory: some may be missing.")),
+        (crate::data::lock::lost_file(), t("App lock: what it saved was damaged, so the lock is off now. Set a PIN again.")),
+    ]);
 }
