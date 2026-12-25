@@ -85,6 +85,54 @@ pub fn get(create: bool) -> Option<[u8; 32]> {
     key
 }
 
+/// [later] is waiting for the keyring.
+static LATER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Something was written as an ordinary file because the keyring didn't answer: [seal] runs as soon as it does.
+pub fn later(seal: fn()) {
+    use std::sync::atomic::Ordering::SeqCst;
+    if cfg!(test) || LATER.swap(true, SeqCst) {
+        return;
+    }
+    std::thread::spawn(move || {
+        let mut wait = 20;
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(wait));
+            if get(true).is_some() {
+                break;
+            }
+            wait = (wait * 2).min(600);
+        }
+        LATER.store(false, SeqCst);
+        seal();
+    });
+}
+
+/// The app closes: one more try for what still waits in [later], for three seconds at most.
+pub fn last_try(seal: fn()) {
+    if !LATER.load(std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        if get(true).is_some() {
+            seal();
+        }
+        let _ = tx.send(());
+    });
+    let _ = rx.recv_timeout(std::time::Duration::from_secs(3));
+}
+
+/// What goes to the disk for [plain]: encrypted with [key]; without one as it is, but never over the encrypted file
+/// [now] on the disk (that would put everything from before there in the open).
+pub fn for_disk(key: Option<[u8; 32]>, now: Option<&[u8]>, plain: Vec<u8>) -> Option<Vec<u8>> {
+    match key.and_then(|k| seal(&k, &plain)) {
+        Some(sealed) => Some(sealed),
+        None if now.is_some_and(is_sealed) => None,
+        None => Some(plain),
+    }
+}
+
 pub fn is_sealed(bytes: &[u8]) -> bool {
     bytes.starts_with(MAGIC)
 }
@@ -117,6 +165,18 @@ pub fn open(key: &[u8; 32], sealed: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn never_in_the_open_over_what_is_encrypted() {
+        let k = [7u8; 32];
+        let sealed = seal(&k, b"old").unwrap();
+        assert_eq!(for_disk(None, None, b"new".to_vec()).unwrap(), b"new");
+        assert_eq!(for_disk(None, Some(b"[]"), b"new".to_vec()).unwrap(), b"new");
+        assert!(for_disk(None, Some(&sealed), b"old and new".to_vec()).is_none());
+        for now in [None, Some(&b"[]"[..]), Some(&sealed[..])] {
+            assert_eq!(open(&k, &for_disk(Some(k), now, b"new".to_vec()).unwrap()).unwrap(), b"new");
+        }
+    }
 
     #[test]
     fn seal_open() {

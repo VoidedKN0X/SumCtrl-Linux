@@ -94,6 +94,7 @@ fn main() -> glib::ExitCode {
         data::history::STORE.load();
         data::values::STORE.load();
     });
+    app.connect_shutdown(|_| data::keys::last_try(data::store::seal_now));
     app.connect_command_line(|app, cl| {
         let args: Vec<String> = cl.arguments().iter().skip(1).map(|a| a.to_string_lossy().to_string()).collect();
         let mut pending = vec![];

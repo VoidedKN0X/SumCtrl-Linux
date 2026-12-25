@@ -221,10 +221,10 @@ impl<T: Stored> Store<T> {
         }
         let v = self.decode_file(&bytes)?;
         // An ordinary file becomes an encrypted one (written, read back and compared first).
-        if let Some(k) = keys::get(true)
-            && let Some(sealed) = keys::seal(&k, &bytes) {
-                let _ = intact::write(&p, &sealed);
-            }
+        match keys::get(true) {
+            Some(k) => _ = keys::seal(&k, &bytes).map(|sealed| intact::write(&p, &sealed)),
+            None => keys::later(seal_now),
+        }
         Some(v)
     }
 
@@ -266,8 +266,31 @@ impl<T: Stored> Store<T> {
             return remove(&p);
         }
         let Ok(plain) = serde_json::to_vec(v) else { return false };
-        let sealed = keys::get(true).and_then(|k| keys::seal(&k, &plain));
-        intact::write(&p, sealed.as_deref().unwrap_or(&plain)).is_ok()
+        let key = keys::get(true);
+        if key.is_none() {
+            keys::later(seal_now);
+        }
+        // (Not to be read is not the same as not there.)
+        let Ok(now) = intact::bytes(&p) else { return false };
+        keys::for_disk(key, now.as_deref(), plain).is_some_and(|b| intact::write(&p, &b).is_ok())
+    }
+
+    /// Encrypts the file when it is still an ordinary one.
+    fn seal(&self, key: &[u8; 32]) {
+        let _io = self.io.lock().unwrap();
+        if let Ok(Some(b)) = intact::bytes(&self.path())
+            && !keys::is_sealed(&b)
+            && let Some(sealed) = keys::seal(key, &b) {
+                let _ = intact::write(&self.path(), &sealed);
+            }
+    }
+}
+
+/// Encrypts what is still an ordinary file (the keyring answers again).
+pub fn seal_now() {
+    if let Some(key) = keys::get(true) {
+        crate::data::history::STORE.seal(&key);
+        crate::data::values::STORE.seal(&key);
     }
 }
 
