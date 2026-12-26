@@ -4,6 +4,22 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.15 (2026-12-26)
+
+When your history or a setting can't be saved, SumCtrl says so now, also after you unlock it. A CSV file or a backup that can't be saved leaves the older file as it was.
+
+Turning on "Unlock with fingerprint" asks for your PIN first now, so that nobody else can add a finger as a way in. When a fingerprint is added to or removed from your phone, fingerprint unlock turns off, and the lock page says so.
+
+After this update, SumCtrl asks for your PIN once if you unlock with a fingerprint.
+
+The fingerprint reader is given back when you leave SumCtrl, and the question comes back by itself when you return. The page that asks for your PIN in Settings has a back button now, and when the lock comes on while your PIN is being checked, it stays on.
+
+Changing the PIN: when the app locked between your current and your new PIN and was opened with a fingerprint, it went on without asking for the current one. It starts again there now.
+
+In large text, messages, the buttons in questions and the dots of a long PIN fit the screen. A screen reader now says the name of the delete key on the PIN page.
+
+Checked on a PC with the phone's system: a full storage, large text and the lock at the new PIN. Checked on a Fairphone 6: the update keeps your PIN and asks for it once, then the fingerprint works again; a wrong PIN, changing the PIN and turning the lock off. The fingerprint was tried with a stand-in reader only, not with a real finger.
+
 ## v1.0.14 (2026-12-25)
 
 What is written to the history while this phone's keyring doesn't answer is an ordinary file until the keyring answers; it is now encrypted as soon as it does, instead of with the next sum or start. **Fixed:** the keys of the PIN page stay in place while its text changes; at large text, taps could miss. **New:** short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. Not tried: fingerprint, and whether the vibrations are felt.
