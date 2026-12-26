@@ -59,5 +59,7 @@
 "Try again": "Opnieuw proberen",
 "Settings: some are back to what they were at the start, and finished sums aren't kept in History any more. Check them.": "Instellingen: sommige staan weer zoals in het begin, en berekeningen worden niet meer in Geschiedenis bewaard. Kijk ze na.",
 "History: some earlier sums may be missing.": "Geschiedenis: sommige eerdere berekeningen kunnen ontbreken.",
-"Named values and the memory: some may be missing.": "Benoemde waarden en het geheugen: er kunnen er ontbreken."
+"Named values and the memory: some may be missing.": "Benoemde waarden en het geheugen: er kunnen er ontbreken.",
+"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Er is een vingerafdruk toegevoegd of verwijderd. Ontgrendel met je pincode en zet ontgrendelen met vingerafdruk daarna opnieuw aan.",
+"Touch the fingerprint sensor": "Raak de vingerafdruksensor aan"
 }

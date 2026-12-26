@@ -6,6 +6,7 @@ pub mod editor;
 pub mod engine;
 pub mod history;
 pub mod keys;
+pub mod fprint;
 pub mod guard;
 pub mod lock;
 #[allow(dead_code)]
@@ -15,6 +16,7 @@ pub mod numberlist;
 pub mod numfmt;
 pub mod paths;
 pub mod reset;
+pub mod save_as;
 pub mod programmer;
 pub mod render;
 pub mod settings;

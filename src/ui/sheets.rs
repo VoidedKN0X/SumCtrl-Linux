@@ -145,7 +145,7 @@ fn export_csv(win: &Window, toasts: &adw::ToastOverlay) {
         let Ok(file) = res else { return };
         let header = [t("Time"), t("Sum"), t("Result"), t("Note")];
         let text = history::csv(&history::entries(), header);
-        let ok = file.path().is_some_and(|p| std::fs::write(p, text.as_bytes()).is_ok());
+        let ok = file.path().is_some_and(|p| crate::data::save_as::write(&p, text.as_bytes()).is_ok());
         toast(&o, if ok { t("History saved as a CSV file") } else { t("Couldn't save the CSV file") });
     });
 }

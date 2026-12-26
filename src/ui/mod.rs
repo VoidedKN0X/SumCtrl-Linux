@@ -7,6 +7,7 @@ pub mod convert;
 pub mod frametest;
 pub mod home;
 pub mod cover;
+pub mod fit;
 pub mod lock;
 pub mod unreadable;
 pub mod programmer;

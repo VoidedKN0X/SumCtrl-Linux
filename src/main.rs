@@ -24,6 +24,7 @@ mod i18n;
 #[allow(dead_code)]
 mod intact;
 mod rt;
+mod saved;
 mod theme;
 mod ui;
 

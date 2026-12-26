@@ -53,5 +53,7 @@
 "Try again": "Erneut versuchen",
 "Settings: some are back to what they were at the start, and finished sums aren't kept in History any more. Check them.": "Einstellungen: Einige sind wieder wie am Anfang, und Rechnungen werden nicht mehr im Verlauf gespeichert. Prüfe sie.",
 "History: some earlier sums may be missing.": "Verlauf: Einige frühere Rechnungen können fehlen.",
-"Named values and the memory: some may be missing.": "Benannte Werte und der Speicher: Einige können fehlen."
+"Named values and the memory: some may be missing.": "Benannte Werte und der Speicher: Einige können fehlen.",
+"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Ein Fingerabdruck wurde hinzugefügt oder entfernt. Entsperre mit deiner PIN und aktiviere das Entsperren per Fingerabdruck dann erneut.",
+"Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor"
 }

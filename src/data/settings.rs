@@ -105,7 +105,7 @@ fn read_file() -> Settings {
         s.save_history = false;
     }
     if state == State::Damaged {
-        let _ = intact::write(&path(), &serde_json::to_vec_pretty(&s).unwrap_or_default());
+        crate::saved::json(&s, |b| intact::write(&path(), b));
     }
     s
 }
@@ -142,9 +142,7 @@ pub fn update(f: impl FnOnce(&mut Settings)) -> Settings {
     let mut s = load();
     f(&mut s);
     *CACHE.lock().unwrap() = Some(s.clone());
-    if intact::write(&path(), &serde_json::to_vec_pretty(&s).unwrap_or_default()).is_err() {
-        crate::events::send(crate::events::Event::NotSaved);
-    }
+    crate::saved::json(&s, |b| intact::write(&path(), b));
     s
 }
 

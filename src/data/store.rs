@@ -116,13 +116,13 @@ impl<T: Stored> Store<T> {
             }
             self.load_locked();
             if self.with(|i| i.blocked) {
-                events::send(Event::NotSaved);
+                crate::saved::tell(Err::<(), ()>(()));
                 return;
             }
             // Always the newest data, whatever order the saves run in.
             let v = self.get();
             if !self.write(&v) {
-                events::send(Event::NotSaved);
+                crate::saved::tell(Err::<(), ()>(()));
             }
         });
     }
