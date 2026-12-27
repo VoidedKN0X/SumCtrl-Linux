@@ -4,6 +4,12 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.16 (2026-12-27)
+
+The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. In "Date difference" the second date is called "Bis", "Tot" or "Au" in German, Dutch and French, no longer by the word for a direction. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
+
+Checked on a PC with the phone's system: the calendar and "Date difference" in four languages and three text sizes, and the fingerprint with a stand-in reader. Checked on a Fairphone 6: the update keeps your PIN, a wrong one is refused, the app locks when another app covers it, choosing a day in another month in the calendar (in English), and the lock page in German with very large text. Not tried: a real finger, a screen reader.
+
 ## v1.0.15 (2026-12-26)
 
 When your history or a setting can't be saved, SumCtrl says so now, also after you unlock it. A CSV file or a backup that can't be saved leaves the older file as it was.
