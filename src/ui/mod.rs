@@ -9,6 +9,7 @@ pub mod home;
 pub mod cover;
 pub mod fit;
 pub mod lock;
+pub mod month;
 pub mod unreadable;
 pub mod programmer;
 pub mod readout;

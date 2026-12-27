@@ -35,6 +35,12 @@ fn weekday_name(wd: u32) -> &'static str {
     }
 }
 
+/// A date for the month to pick from: %A, %B, %-d and %Y, the names in the app's language. (GLib takes them from the C
+/// library, which on postmarketOS only knows English.)
+pub fn format_date(d: &gtk::glib::DateTime, pattern: &str) -> String {
+    pattern.replace("%A", weekday_name(d.day_of_week() as u32)).replace("%B", month(d.month() as u32, false)).replace("%-d", &d.day_of_month().to_string()).replace("%Y", &d.year().to_string())
+}
+
 /// A day in full (FormatStyle.FULL): "Monday, 14 December 2026", "maandag 14 december 2026".
 pub fn date_full(z: Day) -> String {
     let (y, m, d) = civil_from_days(z);

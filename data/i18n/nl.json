@@ -448,5 +448,12 @@
 "History: some earlier sums may be missing.": "Geschiedenis: sommige eerdere berekeningen kunnen ontbreken.",
 "Named values and the memory: some may be missing.": "Benoemde waarden en het geheugen: er kunnen er ontbreken.",
 "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Er is een vingerafdruk toegevoegd of verwijderd. Ontgrendel met je pincode en zet ontgrendelen met vingerafdruk daarna opnieuw aan.",
-"Touch the fingerprint sensor": "Raak de vingerafdruksensor aan"
+"Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
+"Previous year": "Vorig jaar",
+"Previous month": "Vorige maand",
+"Next month": "Volgende maand",
+"Next year": "Volgend jaar",
+"Today": "Vandaag",
+"date|From": "Van",
+"date|To": "Tot"
 }

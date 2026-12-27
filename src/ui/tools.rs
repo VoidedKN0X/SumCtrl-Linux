@@ -554,12 +554,10 @@ fn days_text(n: i64) -> String {
 
 fn pick_date(win: &Window, title: &str, day: wm::Day, on: impl Fn(wm::Day) + 'static) {
     let (y, m, d) = wm::civil_from_days(day);
-    let cal = gtk::Calendar::new();
-    if let Ok(dt) = gtk::glib::DateTime::new(&gtk::glib::TimeZone::local(), y as i32, m as i32, d as i32, 12, 0, 0.0) {
-        cal.set_date(&dt);
-    }
+    let Ok(day) = gtk::glib::DateTime::new(&gtk::glib::TimeZone::local(), y as i32, m as i32, d as i32, 12, 0, 0.0) else { return };
+    let cal = super::month::Month::new(&day, super::util::format_date, [t("Previous year"), t("Previous month"), t("Next month"), t("Next year")], t("Today"));
     let dlg = adw::AlertDialog::new(Some(title), None);
-    dlg.set_extra_child(Some(&cal));
+    dlg.set_extra_child(Some(cal.widget()));
     dlg.add_responses(&[("cancel", t("Cancel")), ("ok", t("OK"))]);
     dlg.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     dlg.set_close_response("cancel");
@@ -595,21 +593,21 @@ fn dates_tool(win: &Window, col: &gtk::Box) {
             out.append(&res);
         })
     };
-    let (fb, fl) = picker_field(t("From"), "", Some("sumctrl-calendar-symbolic"), {
+    let (fb, fl) = picker_field(t("date|From"), "", Some("sumctrl-calendar-symbolic"), {
         let (w, from, u) = (win.clone(), from.clone(), update.clone());
         move || {
             let (from, u) = (from.clone(), u.clone());
-            pick_date(&w, t("From"), from.get(), move |d| {
+            pick_date(&w, t("date|From"), from.get(), move |d| {
                 from.set(d);
                 u();
             });
         }
     });
-    let (tb, tl) = picker_field(t("To"), "", Some("sumctrl-calendar-symbolic"), {
+    let (tb, tl) = picker_field(t("date|To"), "", Some("sumctrl-calendar-symbolic"), {
         let (w, to, u) = (win.clone(), to.clone(), update.clone());
         move || {
             let (to, u) = (to.clone(), u.clone());
-            pick_date(&w, t("To"), to.get(), move |d| {
+            pick_date(&w, t("date|To"), to.get(), move |d| {
                 to.set(d);
                 u();
             });
