@@ -4,6 +4,16 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-28)
+
+with the phone on its side and at a large text size, the whole sum, the keys and the units fit the screen. The keys stay in place while you type, the last digits of a long sum stay visible, and a new text size counts at once.
+
+**Fixed:** a long list of numbers in Statistics is whole again after the phone was turned; before, part of it could be cut off.
+
+**Fixed:** the app PIN and the key of the history survive a change of the phone's keyring service (from gnome-keyring to oo7). Before, a PIN changed after such a switch could end up in the keyring twice. Also closed: in rare cases a check at the start could keep the app from opening (seen in another Ctrl app, not in this one).
+
+Checked on a Fairphone 6: how fast the keys answer, update from 1.0.16 with a PIN, PIN changed, old PIN refused. The pages on their side, turning, and the change of keyring service were checked on a PC with the phone's system.
+
 ## v1.0.16 (2026-12-27)
 
 The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. In "Date difference" the second date is called "Bis", "Tot" or "Au" in German, Dutch and French, no longer by the word for a direction. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
