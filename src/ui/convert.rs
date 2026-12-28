@@ -96,7 +96,13 @@ impl View {
                 let r = row(u.name, None, None);
                 let shown = cat.convert(&v, from, u).map(|x| fmt.number(&x)).unwrap_or_else(|| "—".into());
                 // One line, the unit next to its number (the unit's name wraps instead).
-                r.add_suffix(&gtk::Label::builder().label(format!("{shown}\u{a0}{}", u.symbol).replace(' ', "\u{a0}")).css_classes(["mono"]).xalign(1.0).build());
+                let number = format!("{shown}\u{a0}{}", u.symbol).replace(' ', "\u{a0}");
+                // (Below the name at a large text size: beside it the page was wider than the screen.)
+                if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304 * 5 / 4) {
+                    r.set_subtitle(&gtk::glib::markup_escape_text(&number));
+                } else {
+                    r.add_suffix(&gtk::Label::builder().label(number).css_classes(["mono"]).xalign(1.0).build());
+                }
                 r.set_activatable(true);
                 let (me, id) = (self.clone(), u.id);
                 r.connect_activated(move |_| {

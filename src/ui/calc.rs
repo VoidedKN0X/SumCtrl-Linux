@@ -131,9 +131,11 @@ struct Inner {
     landscape: gtk::Box,
     pad: gtk::Box,
     display: gtk::Box,
+    content: gtk::Box,
     inverse: Cell<bool>,
     tab_bar: Cell<bool>,
     size: Cell<(i32, i32)>,
+    beside: Cell<bool>,
     flipped: Cell<bool>,
     flip_anim: RefCell<Option<adw::TimedAnimation>>,
     main_keys: RefCell<Vec<gtk::Button>>,
@@ -186,6 +188,19 @@ fn key(label_text: &str, kind: Kind, small: bool, description: Option<&str>, on:
     }
     b.connect_clicked(move |_| on());
     b
+}
+
+/// The text of a key gets smaller when the key has no room for it (large text): the keypad was wider than the screen then.
+fn fit_text(b: &gtk::Button, width: f64, height: f64) {
+    let Some(l) = b.child().and_downcast::<gtk::Label>() else { return };
+    l.set_attributes(None);
+    let (w, h) = (l.measure(gtk::Orientation::Horizontal, -1).0 as f64, l.measure(gtk::Orientation::Vertical, -1).0 as f64);
+    let scale = (width / w.max(1.0)).min(height / h.max(1.0));
+    if scale < 1.0 {
+        let small = gtk::pango::AttrList::new();
+        small.insert(gtk::pango::AttrFloat::new_scale(scale * 0.96));
+        l.set_attributes(Some(&small));
+    }
 }
 
 fn num(d: &'static str) -> gtk::Button {
@@ -316,7 +331,17 @@ impl CalcView {
         let clearance = if self.0.tab_bar.get() { 96.0 } else { 0.0 };
         let gap = 8.0;
         let landscape = w > h;
-        let (key_h, sci_h) = if landscape {
+        // A phone on its side: too low for the sum above the keys, so it stands beside them.
+        let beside = landscape && h < 480.0;
+        self.0.content.set_orientation(if beside { gtk::Orientation::Horizontal } else { gtk::Orientation::Vertical });
+        if self.0.beside.replace(beside) != beside {
+            self.size_of_line();
+        }
+        self.0.display.set_margin_bottom(if beside { clearance as i32 } else { 0 });
+        let (key_h, sci_h) = if beside {
+            let kh = ((h - clearance - 12.0 - gap * 4.0) / 5.0).clamp(28.0, 64.0);
+            (kh, kh * 5.0 / 4.0 + gap / 4.0)
+        } else if landscape {
             let avail = (h - (display_min - 60.0).max(90.0) - clearance - 12.0).max(150.0);
             let kh = ((avail - gap * 4.0) / 5.0).clamp(32.0, 64.0);
             (kh, kh * 5.0 / 4.0 + gap / 4.0)
@@ -329,11 +354,17 @@ impl CalcView {
             let kh = (key_w * 0.82).min((avail - gaps) / units).max(28.0);
             (kh, kh * 0.62)
         };
+        let pad_w = if beside { (w * 0.64).min(640.0) } else { w.min(640.0) };
+        self.0.pad.set_width_request(if beside { pad_w as i32 - 40 } else { -1 });
+        let keys_w = if landscape { (pad_w - 40.0 - 16.0) / 9.0 * 4.0 } else { pad_w - 40.0 };
         for b in self.0.main_keys.borrow().iter() {
             b.set_size_request(-1, key_h as i32);
+            fit_text(b, (keys_w - gap * 3.0) / 4.0, key_h);
         }
         for b in self.0.sci_keys.borrow().iter() {
             b.set_size_request(-1, sci_h as i32);
+            let all = if landscape { keys_w / 4.0 * 5.0 } else { keys_w };
+            fit_text(b, (all - gap * 4.0) / 5.0, sci_h);
         }
         // Side by side in landscape: scientific keys on the left, the keypad on the right.
         let in_landscape = self.0.sci_grid.parent().is_some_and(|p| p == self.0.landscape);
@@ -365,6 +396,56 @@ impl CalcView {
         self.0.pad.set_margin_bottom((clearance + 12.0) as i32);
     }
 
+    /// The longer the line, the smaller its digits; beside the keys there is less room for it.
+    fn size_of_line(&self) {
+        let label = self.0.readout.label();
+        let n = label.text().chars().count();
+        for c in ["s56", "s46", "s36", "s30", "s26"] {
+            label.remove_css_class(c);
+        }
+        label.add_css_class(match if self.0.beside.get() { n * 3 / 2 } else { n } {
+            0..=9 => "s56",
+            10..=12 => "s46",
+            13..=16 => "s36",
+            17..=24 => "s30",
+            _ => "s26",
+        });
+        // (Measured two frames later: the new size counts from the layout of the next one on.)
+        let (v, second) = (self.clone(), Cell::new(false));
+        self.0.display.add_tick_callback(move |_, _| {
+            if !second.replace(true) {
+                return glib::ControlFlow::Continue;
+            }
+            v.fit_line();
+            v.layout_keys();
+            glib::ControlFlow::Break
+        });
+    }
+
+    /// Beside the keys the whole sum and its result stay on the screen, smaller if they have to be (large text).
+    fn fit_line(&self) {
+        let labels = [self.0.readout.label(), self.0.above.clone(), self.0.below.clone()];
+        for l in &labels {
+            l.set_attributes(None);
+        }
+        let (w, h) = self.0.size.get();
+        if !self.0.beside.get() || h <= 0 {
+            return;
+        }
+        let room = h - self.0.display.margin_bottom();
+        let width = w - self.0.pad.width_request() - 80;
+        for scale in [0.85, 0.7, 0.6, 0.5] {
+            if self.0.display.measure(gtk::Orientation::Vertical, width).0 <= room {
+                break;
+            }
+            let small = gtk::pango::AttrList::new();
+            small.insert(gtk::pango::AttrFloat::new_scale(scale));
+            for l in &labels {
+                l.set_attributes(Some(&small));
+            }
+        }
+    }
+
     /// Shows the state: the line (or the result), the sum above it, the live result or the error.
     pub fn update(&self) {
         let st = settings::load();
@@ -379,17 +460,7 @@ impl CalcView {
         self.0.above.set_visible(above.is_some());
         let label = self.0.readout.label();
         label.set_label(if main.is_empty() { "0" } else { &main });
-        let n = main.chars().count();
-        for c in ["s56", "s46", "s36", "s30", "s26"] {
-            label.remove_css_class(c);
-        }
-        label.add_css_class(match n {
-            0..=9 => "s56",
-            10..=12 => "s46",
-            13..=16 => "s36",
-            17..=24 => "s30",
-            _ => "s26",
-        });
+        self.size_of_line();
         if main.is_empty() {
             label.add_css_class("empty");
         } else {
@@ -457,6 +528,7 @@ pub fn view(win: &Window) -> ViewParts {
     // The display: the sum, the live result, then DEG/RAD, SCI and backspace.
     let display = vbox(0);
     display.set_vexpand(true);
+    display.set_hexpand(true);
     display.set_margin_start(20);
     display.set_margin_end(20);
     let disp = vbox(0);
@@ -533,7 +605,8 @@ pub fn view(win: &Window) -> ViewParts {
     content.append(&clamp);
 
     let root = gtk::Overlay::new();
-    root.set_child(Some(&content));
+    // (In a scroller that never shows: the space there is counts, not what the keys took before the phone was turned.)
+    root.set_child(Some(&gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::External).vscrollbar_policy(gtk::PolicyType::External).child(&content).build()));
     // Only to learn the size there is for the keys.
     let sizer = gtk::DrawingArea::builder().can_target(false).build();
     root.add_overlay(&sizer);
@@ -561,9 +634,11 @@ pub fn view(win: &Window) -> ViewParts {
         landscape,
         pad,
         display: display.clone(),
+        content: content.clone(),
         inverse: Cell::new(false),
         tab_bar: Cell::new(true),
         size: Cell::new((0, 0)),
+        beside: Cell::new(false),
         flipped: Cell::new(false),
         flip_anim: RefCell::new(None),
         main_keys: RefCell::new(vec![]),
