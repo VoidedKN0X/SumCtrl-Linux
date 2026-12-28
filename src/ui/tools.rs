@@ -448,6 +448,7 @@ fn statistics_tool(col: &gtk::Box) {
     view.add_css_class("number-list");
     view.update_property(&[gtk::accessible::Property::Label(t("Numbers"))]);
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).min_content_height(112).max_content_height(260).propagate_natural_height(true).child(&view).css_classes(["number-list-frame"]).overflow(gtk::Overflow::Hidden).build();
+    follows_width(&view);
     col.append(&sc);
     let buffer = view.buffer();
     let buttons = hbox(10);
