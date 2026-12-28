@@ -61,5 +61,6 @@
 "History: some earlier sums may be missing.": "Geschiedenis: sommige eerdere berekeningen kunnen ontbreken.",
 "Named values and the memory: some may be missing.": "Benoemde waarden en het geheugen: er kunnen er ontbreken.",
 "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Er is een vingerafdruk toegevoegd of verwijderd. Ontgrendel met je pincode en zet ontgrendelen met vingerafdruk daarna opnieuw aan.",
-"Touch the fingerprint sensor": "Raak de vingerafdruksensor aan"
+"Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
+"It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Het is niet duidelijk of de nieuwe pincode bewaard is. Voer ze opnieuw in. Tot dat lukt, kan elk van beide pincodes de app openen."
 }
