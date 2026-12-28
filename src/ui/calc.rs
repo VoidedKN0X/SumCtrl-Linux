@@ -374,6 +374,8 @@ impl CalcView {
         let landscape = w > h;
         self.0.content.set_orientation(if beside { gtk::Orientation::Horizontal } else { gtk::Orientation::Vertical });
         if self.0.beside.replace(beside) != beside {
+            // (No room for the hint beside the keys: it pushed the result and the delete key off the screen.)
+            self.0.cursor_note.set_visible(state().cursor.is_some() && !beside);
             self.size_of_line();
         }
         self.0.display.set_margin_bottom(if beside { clearance as i32 } else { 0 });
@@ -547,7 +549,7 @@ impl CalcView {
             _ => None,
         };
         self.0.readout.set_cursor(cursor, accent());
-        self.0.cursor_note.set_visible(s.cursor.is_some());
+        self.0.cursor_note.set_visible(s.cursor.is_some() && !self.0.beside.get());
         let below = match s.error {
             // Easter egg: dividing by zero opens a small black hole.
             Some(CalcError::DivZero) => t("🕳️ You divided by zero. A black hole opened.").to_string(),
