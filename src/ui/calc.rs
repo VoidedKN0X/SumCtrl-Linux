@@ -136,6 +136,14 @@ struct Inner {
     tab_bar: Cell<bool>,
     size: Cell<(i32, i32)>,
     beside: Cell<bool>,
+    /// The text size and room the keys were laid out with last; nothing is done again while these stay.
+    laid: Cell<Option<Laid>>,
+    /// The room of a key (main, scientific) its text was fitted to, and the text size.
+    fitted: Cell<[Option<(i32, i32, i32)>; 2]>,
+    /// A look at the sum's room is on its way (one at a time, however fast the keys are pressed).
+    looking: Cell<bool>,
+    /// The sum is smaller than its class says.
+    shrunk: Cell<bool>,
     flipped: Cell<bool>,
     flip_anim: RefCell<Option<adw::TimedAnimation>>,
     main_keys: RefCell<Vec<gtk::Button>>,
@@ -159,6 +167,20 @@ impl Clone for ViewParts {
     fn clone(&self) -> Self {
         ViewParts { root: self.root.clone(), history_button: self.history_button.clone(), view: self.view.clone() }
     }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct Laid {
+    size: (i32, i32),
+    display_min: i32,
+    scientific: bool,
+    tab_bar: bool,
+    text: i32,
+}
+
+/// The size of the system's text.
+fn text_size() -> i32 {
+    gtk::Settings::default().map_or(0, |s| s.gtk_xft_dpi())
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -195,7 +217,8 @@ fn fit_text(b: &gtk::Button, width: f64, height: f64) {
     let Some(l) = b.child().and_downcast::<gtk::Label>() else { return };
     l.set_attributes(None);
     let (w, h) = (l.measure(gtk::Orientation::Horizontal, -1).0 as f64, l.measure(gtk::Orientation::Vertical, -1).0 as f64);
-    let scale = (width / w.max(1.0)).min(height / h.max(1.0));
+    // (2 for the border, else the keys were a little higher than their room and the page could be scrolled.)
+    let scale = ((width - 2.0) / w.max(1.0)).min((height - 2.0) / h.max(1.0));
     if scale < 1.0 {
         let small = gtk::pango::AttrList::new();
         small.insert(gtk::pango::AttrFloat::new_scale(scale * 0.96));
@@ -304,13 +327,23 @@ impl CalcView {
     fn rebuild_sci(&self) {
         let keys = fill(&self.0.sci_grid, self.sci_rows());
         self.0.sci_keys.replace(keys);
+        self.new_keys(1);
         self.layout_keys();
     }
 
     fn rebuild_main(&self) {
         let keys = fill(&self.0.main_grid, main_rows(&NumFmt::current()));
         self.0.main_keys.replace(keys);
+        self.new_keys(0);
         self.layout_keys();
+    }
+
+    /// New keys: laid out and fitted whatever was done before.
+    fn new_keys(&self, which: usize) {
+        let mut f = self.0.fitted.get();
+        f[which] = None;
+        self.0.fitted.set(f);
+        self.0.laid.set(None);
     }
 
     pub fn set_tab_bar(&self, on: bool) {
@@ -324,15 +357,21 @@ impl CalcView {
         if w <= 0 || h <= 0 {
             return;
         }
+        // A phone on its side: too low for the sum above the keys, so it stands beside them.
+        let beside = w > h && h < 480;
         // What the sum, the result and the DEG/SCI row need at least (Android counts 150 dp).
-        let display_min = self.0.display.measure(gtk::Orientation::Vertical, w).0.max(150) as f64;
-        let (w, h) = (w as f64, h as f64);
+        let display_min = if beside { 150 } else { self.0.display.measure(gtk::Orientation::Vertical, w).0.max(150) };
         let sci = settings::load().scientific;
+        let text = text_size();
+        let now = Laid { size: (w, h), display_min, scientific: sci, tab_bar: self.0.tab_bar.get(), text };
+        if self.0.laid.replace(Some(now)) == Some(now) {
+            return;
+        }
+        let display_min = display_min as f64;
+        let (w, h) = (w as f64, h as f64);
         let clearance = if self.0.tab_bar.get() { 96.0 } else { 0.0 };
         let gap = 8.0;
         let landscape = w > h;
-        // A phone on its side: too low for the sum above the keys, so it stands beside them.
-        let beside = landscape && h < 480.0;
         self.0.content.set_orientation(if beside { gtk::Orientation::Horizontal } else { gtk::Orientation::Vertical });
         if self.0.beside.replace(beside) != beside {
             self.size_of_line();
@@ -356,18 +395,29 @@ impl CalcView {
         };
         let pad_w = if beside { (w * 0.64).min(640.0) } else { w.min(640.0) };
         self.0.pad.set_width_request(if beside { pad_w as i32 - 40 } else { -1 });
-        let keys_w = if landscape { (pad_w - 40.0 - 16.0) / 9.0 * 4.0 } else { pad_w - 40.0 };
-        for b in self.0.main_keys.borrow().iter() {
-            b.set_size_request(-1, key_h as i32);
-            fit_text(b, (keys_w - gap * 3.0) / 4.0, key_h);
+        // (Both widths are given: else the keypad made room for a longer sum and the keys moved under the finger.)
+        self.0.display.set_width_request(if beside { (w - pad_w) as i32 - 40 } else { -1 });
+        if let Some(clamp) = self.0.pad.parent() {
+            clamp.set_hexpand(!beside);
         }
-        for b in self.0.sci_keys.borrow().iter() {
-            b.set_size_request(-1, sci_h as i32);
-            let all = if landscape { keys_w / 4.0 * 5.0 } else { keys_w };
-            fit_text(b, (all - gap * 4.0) / 5.0, sci_h);
+        let keys_w = if landscape { (pad_w - 40.0 - 16.0) / 9.0 * 4.0 } else { pad_w - 40.0 };
+        let sci_w = if landscape { keys_w / 4.0 * 5.0 } else { keys_w };
+        let rooms = [((keys_w - gap * 3.0) / 4.0, key_h), ((sci_w - gap * 4.0) / 5.0, sci_h)];
+        let fitted = rooms.map(|(w, h)| Some((w as i32, h as i32, text)));
+        let before = self.0.fitted.replace(fitted);
+        for (i, keys) in [&self.0.main_keys, &self.0.sci_keys].into_iter().enumerate() {
+            if before[i] == fitted[i] {
+                continue;
+            }
+            for b in keys.borrow().iter() {
+                b.set_size_request(-1, rooms[i].1 as i32);
+                fit_text(b, rooms[i].0, rooms[i].1);
+            }
         }
         // Side by side in landscape: scientific keys on the left, the keypad on the right.
         let in_landscape = self.0.sci_grid.parent().is_some_and(|p| p == self.0.landscape);
+        // (The room to the keypad below; beside it, it made the page 8 px too high, so that it could be scrolled.)
+        self.0.sci_grid.set_margin_bottom(if landscape { 0 } else { 8 });
         if landscape != in_landscape {
             for g in [self.0.sci_grid.upcast_ref::<gtk::Widget>(), self.0.main_grid.upcast_ref()] {
                 if let Some(p) = g.parent() {
@@ -410,12 +460,21 @@ impl CalcView {
             17..=24 => "s30",
             _ => "s26",
         });
-        // (Measured two frames later: the new size counts from the layout of the next one on.)
+        self.look_again();
+    }
+
+    /// Does the sum fit, and have the keys the right room? Measured two frames later: a new text size counts from the
+    /// layout of the next one on.
+    fn look_again(&self) {
+        if self.0.looking.replace(true) {
+            return;
+        }
         let (v, second) = (self.clone(), Cell::new(false));
         self.0.display.add_tick_callback(move |_, _| {
             if !second.replace(true) {
                 return glib::ControlFlow::Continue;
             }
+            v.0.looking.set(false);
             v.fit_line();
             v.layout_keys();
             glib::ControlFlow::Break
@@ -425,24 +484,41 @@ impl CalcView {
     /// Beside the keys the whole sum and its result stay on the screen, smaller if they have to be (large text).
     fn fit_line(&self) {
         let labels = [self.0.readout.label(), self.0.above.clone(), self.0.below.clone()];
-        for l in &labels {
-            l.set_attributes(None);
+        if self.0.shrunk.replace(false) {
+            for l in &labels {
+                l.set_attributes(None);
+            }
         }
         let (w, h) = self.0.size.get();
         if !self.0.beside.get() || h <= 0 {
             return;
         }
-        let room = h - self.0.display.margin_bottom();
+        // (The measured height has the margin below in it.)
+        let room = h;
         let width = w - self.0.pad.width_request() - 80;
+        // Does the sum fit in its four lines at this size?
+        let label = self.0.readout.label();
+        let whole = |scale: f64| {
+            let l = label.create_pango_layout(Some(&label.text()));
+            let size = gtk::pango::AttrList::new();
+            size.insert(gtk::pango::AttrFloat::new_scale(scale));
+            l.set_attributes(Some(&size));
+            l.set_width(width * gtk::pango::SCALE);
+            l.set_wrap(gtk::pango::WrapMode::Char);
+            l.line_count() <= 4
+        };
+        let mut last = 1.0;
         for scale in [0.85, 0.7, 0.6, 0.5] {
-            if self.0.display.measure(gtk::Orientation::Vertical, width).0 <= room {
+            if whole(last) && self.0.display.measure(gtk::Orientation::Vertical, width).0 <= room {
                 break;
             }
+            last = scale;
             let small = gtk::pango::AttrList::new();
             small.insert(gtk::pango::AttrFloat::new_scale(scale));
             for l in &labels {
                 l.set_attributes(Some(&small));
             }
+            self.0.shrunk.set(true);
         }
     }
 
@@ -639,6 +715,10 @@ pub fn view(win: &Window) -> ViewParts {
         tab_bar: Cell::new(true),
         size: Cell::new((0, 0)),
         beside: Cell::new(false),
+        laid: Cell::new(None),
+        fitted: Cell::new([None; 2]),
+        looking: Cell::new(false),
+        shrunk: Cell::new(false),
         flipped: Cell::new(false),
         flip_anim: RefCell::new(None),
         main_keys: RefCell::new(vec![]),
@@ -655,6 +735,15 @@ pub fn view(win: &Window) -> ViewParts {
             v.0.size.set((w, h));
             let v2 = v.clone();
             glib::idle_add_local_once(move || v2.layout_keys());
+        });
+    }
+    // Another text size in the phone's settings while the app is open.
+    if let Some(s) = gtk::Settings::default() {
+        let v = Rc::downgrade(&view.0);
+        s.connect_gtk_xft_dpi_notify(move |_| {
+            if let Some(v) = v.upgrade() {
+                CalcView(v).look_again();
+            }
         });
     }
     // Tap the sum to put the cursor there; tapping a result makes it editable again.

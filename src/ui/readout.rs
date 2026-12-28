@@ -83,7 +83,8 @@ glib::wrapper! {
 impl Readout {
     pub fn new() -> Self {
         let r: Readout = glib::Object::new();
-        let label = gtk::Label::builder().xalign(1.0).justify(gtk::Justification::Right).wrap(true).wrap_mode(gtk::pango::WrapMode::Char).lines(4).ellipsize(gtk::pango::EllipsizeMode::End).build();
+        // (Too long for four lines: the end, where you type, stays visible.)
+        let label = gtk::Label::builder().xalign(1.0).justify(gtk::Justification::Right).wrap(true).wrap_mode(gtk::pango::WrapMode::Char).lines(4).ellipsize(gtk::pango::EllipsizeMode::Start).build();
         label.add_css_class("readout");
         label.set_parent(&r);
         r.imp().label.replace(Some(label));

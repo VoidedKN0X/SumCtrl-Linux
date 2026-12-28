@@ -227,6 +227,15 @@ pub fn view(win: &Window) -> gtk::Widget {
 
     let view = Rc::new(View { win: win.clone(), entry, suffix, from_value, to_value, result: result.clone(), all, chips: RefCell::new(vec![]) });
     me_cell.replace(Some(view.clone()));
+    // Another text size in the phone's settings while the app is open: the numbers move below the names or back.
+    if let Some(s) = gtk::Settings::default() {
+        let v = Rc::downgrade(&view);
+        s.connect_gtk_xft_dpi_notify(move |_| {
+            if let Some(v) = v.upgrade() {
+                v.update();
+            }
+        });
+    }
     for cat in units::all() {
         let b = gtk::ToggleButton::builder().label(cat.name).css_classes(["cat-chip"]).build();
         let (me, id) = (view.clone(), cat.id);
