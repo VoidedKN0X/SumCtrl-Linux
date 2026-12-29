@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod blurbar;
+pub mod calm;
+pub mod inview;
+pub mod room;
 pub mod calc;
 pub mod calculate;
 pub mod convert;

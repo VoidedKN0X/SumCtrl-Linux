@@ -97,7 +97,8 @@ fn bottom_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'sta
 }
 
 pub fn page(win: &Window) -> adw::NavigationPage {
-    let stack = adw::ViewStack::new();
+    // (Each tab as high as it needs to be, not as the highest of them: with the keyboard open there is little height.)
+    let stack = adw::ViewStack::builder().vhomogeneous(false).build();
     let tabs: [(&'static str, &'static str, &'static str); 3] = [("calc", t("Calculator"), "sumctrl-calculate-symbolic"), ("convert", t("Convert"), "sumctrl-swap-horiz-symbolic"), ("tools", t("Tools"), "sumctrl-work-symbolic")];
     let mut headers = vec![];
     let mut calc_view = None;
@@ -129,6 +130,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
+    crate::ui::room::bar(win.widget(), &bar_blur);
     // SUMCTRL_TEST_FRAMES=12: after 12 s, scrolls the visible list for 4 s and prints the frame times.
     #[cfg(feature = "testhooks")]
     if crate::test_mode() {
