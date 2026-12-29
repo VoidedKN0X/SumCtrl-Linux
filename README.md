@@ -51,7 +51,7 @@ Part of the Ctrl series by VKNXWorks.
   NOT, shifts and mod
 - **Numbers your way:** decimal comma or point (or follow your phone), thousands grouping, and your
   currency for the work tools. Number fields take a comma or a period either way
-- **Vibrate on key press** through feedbackd, like Android's key ticks
+- **Vibrate on key press** through feedbackd, like Android's key ticks, with a switch in Settings. Tabs and switches tick too, with a firmer vibration when you hold a result to copy it and after a wrong PIN. They follow the phone's own feedback setting: on silent nothing vibrates
 - **Export and import your settings** as a file (never the history, memory, named values or the app lock),
   in the same format as the Android app's, so a file moves between the two
 - **App lock** with its own PIN (at least 6 digits, PBKDF2 with 600,000 rounds, wrong-PIN waits that
@@ -62,14 +62,13 @@ Part of the Ctrl series by VKNXWorks.
   readable only by you, and are encrypted by SumCtrl itself (AES-256-GCM, with a key kept in the keyring).
   A file that can't be opened is set aside, never overwritten, and comes back when it can be opened again
 - **English, Dutch, French and German**, following the phone's language
-- **Ctrl Tonal look**, as in SumCtrl 0.11 for Android: every screen built from deep tones of one colour
+- **Ctrl Tonal look**, as in SumCtrl for Android: every screen built from deep tones of one colour
   family (soft light ones in light mode), the keypad in those tones with **=** in the accent, cards and
   settings lists as solid rounded blocks one tone above the background with icons in small tiles, and the
   floating pill tab bar (see-through in the bar tone over a blur of what scrolls under it; the selected tab on a soft accent pill with its name).
   Dark and light follow Phosh's dark-style setting or your choice (System, Light, Dark, Black with a
   true-black background). The tones come from the phone's accent colour ("Colour from wallpaper", on by
-  default) or from SumCtrl's own violet; **Reduce transparency** makes the tab bar solid and blurs nothing. Switches tick
-  through feedbackd. The phone's own fonts (its monospace font for numbers and keys). Landscape puts the
+  default) or from SumCtrl's own violet; **Reduce transparency** makes the tab bar solid and blurs nothing. The phone's own fonts (its monospace font for numbers and keys). Landscape puts the
   scientific keys beside the keypad, and the tabs move to the header on wide screens
 - A hidden easter egg or two
 
@@ -131,7 +130,7 @@ other apps** doesn't exist on Linux: it maps to the app-grid action and `sumctrl
 the copied (or selected) text, and putting the answer in place of the selection maps to `--replace`.
 Because a copied text on Wayland lives in the app that copied it, SumCtrl stays running without a window
 after **Copy** until something else is copied (at most 30 minutes). **The phone's screen lock for "Forgot
-PIN?"**: there is no API for apps to ask for it, so the reset is confirmed in the app. **Android's
+PIN?"**: there is no API for apps to ask for it, so the system asks for your phone's password instead. **Android's
 Keystore** maps to the keyring (gnome-keyring). **Per-app language** is an Android setting; SumCtrl follows
 the phone's language. **Colours from
 the wallpaper**: Phosh offers an accent colour, not a wallpaper palette, so the tones are worked out from
