@@ -91,6 +91,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.18" date="2026-12-29">
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.18</url>
+    </release>
     <release version="1.0.17" date="2026-12-28">
       <description>
         <p>A long list of numbers in Statistics is whole again after the phone was turned; before, part of it could be cut off.</p>

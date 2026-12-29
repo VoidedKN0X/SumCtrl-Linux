@@ -4,6 +4,14 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-29)
+
+Typing with the phone on its side: when the keyboard leaves only a low strip of the window, the number you type and the cursor stay in sight, in the converter and in every tool; the tab bar steps aside meanwhile. A question you type in, such as the name for a saved result, keeps the cursor when the keyboard opens.
+
+A long list of numbers in Statistics has its right height from the first moment, also when the app is opened with the phone on its side.
+
+Checked on a PC with the phone's system: typing in windows as low as the keyboard leaves, all pages upright and on their side at normal and twice the text size, turning back and forth, and 100 starts in a row. Checked on a Fairphone 6: the update from 1.0.17 with an app PIN, changing the PIN (the old one is refused), a sum, converting, Statistics and the loan table, also with large text. Not tried: a real finger on the fingerprint reader, and turning the phone itself.
+
 ## v1.0.17 (2026-12-28)
 
 with the phone on its side and at a large text size, the whole sum, the keys and the units fit the screen. The keys stay in place while you type, the last digits of a long sum stay visible, and a new text size counts at once.
