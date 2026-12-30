@@ -114,6 +114,7 @@ textview.number-list { font-size: 12.5pt; }
 .key.equals, .key.active { background: var(--accent-bg-color); color: var(--accent-fg-color); border: none; }
 .key:active { filter: brightness(1.25); }
 .pkey { border-radius: 14px; padding: 0; min-height: 50px; font-family: monospace; font-size: 12.75pt; font-weight: 500; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); color: var(--window-fg-color); }
+.pkey.word { font-size: 10.25pt; }
 .pkey:disabled { color: var(--ctrl-muted); opacity: 0.5; }
 .pkey.equals { background: var(--accent-bg-color); border-color: var(--accent-bg-color); color: var(--accent-fg-color); }
 .prog-line { font-family: monospace; font-size: 19.5pt; font-weight: 600; }

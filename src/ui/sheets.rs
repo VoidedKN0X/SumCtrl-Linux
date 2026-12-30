@@ -21,8 +21,9 @@ fn sheet_frame(title: &str) -> (adw::Dialog, gtk::Box, gtk::Box, adw::ToastOverl
     let d = adw::Dialog::builder().content_width(520).content_height(640).build();
     let tv = adw::ToolbarView::new();
     let hb = adw::HeaderBar::builder().show_title(false).build();
-    let tl = gtk::Label::builder().label(title).css_classes(["title-2"]).margin_start(8).build();
-    hb.pack_start(&tl);
+    let tl = gtk::Label::builder().label(title).css_classes(["title-2"]).margin_start(8).xalign(0.0).wrap(true).natural_wrap_mode(gtk::NaturalWrapMode::None).build();
+    // (On two lines when it doesn't fit beside the buttons: "Valeurs nommées" with large text pushed the close button off the screen.)
+    hb.pack_start(&crate::ui::title_slot::Slot::around(&tl));
     let actions = hbox(8);
     hb.pack_end(&actions);
     tv.add_top_bar(&hb);

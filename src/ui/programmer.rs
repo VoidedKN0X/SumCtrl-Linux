@@ -117,6 +117,10 @@ pub fn page(_win: &Window) -> adw::NavigationPage {
             // Not every font has the ⌫ sign.
             b.set_icon_name("sumctrl-backspace-symbolic");
         }
+        // (With large text words of three letters made the keypad wider than the screen: smaller there, the digits stay big.)
+        if label_text.chars().count() > 2 && crate::ui::widgets::large_text() {
+            b.add_css_class("word");
+        }
         if accent {
             b.add_css_class("equals");
         }

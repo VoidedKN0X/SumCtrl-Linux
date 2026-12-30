@@ -18,6 +18,7 @@ pub mod programmer;
 pub mod readout;
 pub mod settings;
 pub mod sheets;
+mod title_slot;
 pub mod tools;
 pub mod util;
 pub mod widgets;
