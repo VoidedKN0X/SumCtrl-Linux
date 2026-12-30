@@ -4,6 +4,18 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-30)
+
+at a large text size the Programmer page fits the screen. AND, XOR, NOT and mod get smaller letters there, the digits stay big. Before, the page was wider than the screen.
+
+**Better:** long titles, such as "Margin and markup" or the French "Valeurs nommées", go on to a second line at a large text size and are whole.
+
+**Better:** the lock page stays still while you type your PIN with a keyboard, also with the phone on its side, and "Wrong PIN" stays in sight.
+
+**Fixed:** when you close the question for the phone's password after "Forgot PIN?", SumCtrl says that nothing was deleted and you can go on with your PIN.
+
+Checked on a PC with the phone's system: every page upright and on its side at normal and twice the text size in German, French and English, the lock page with a wrong and a right PIN, "Forgot PIN?" refused, and 100 starts with and without an app PIN. On a Fairphone 6: updated over 1.0.18 with an app PIN, a wrong PIN refused, the Programmer page and the named values with large text. Not tried: a real finger on the screen, and turning the phone itself.
+
 ## v1.0.18 (2026-12-29)
 
 Typing with the phone on its side: when the keyboard leaves only a low strip of the window, the number you type and the cursor stay in sight, in the converter and in every tool; the tab bar steps aside meanwhile. A question you type in, such as the name for a saved result, keeps the cursor when the keyboard opens.
