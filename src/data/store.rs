@@ -33,6 +33,8 @@ struct Inner<T> {
     loaded: bool,
     blocked: bool,
     aside: bool,
+    /// Cleared just now, and the files aren't gone yet (how many times): nothing old comes back.
+    cleared: u32,
 }
 
 pub struct Store<T> {
@@ -41,6 +43,13 @@ pub struct Store<T> {
     inner: Mutex<Option<Inner<T>>>,
     /// Held while the file is read or written, so saves happen one after another.
     io: Mutex<()>,
+}
+
+fn dir() -> PathBuf {
+    #[cfg(test)]
+    return tests::dir();
+    #[cfg(not(test))]
+    paths::files_dir()
 }
 
 /// Nothing is at [p] any more. (Not to be seen is not gone.)
@@ -72,7 +81,7 @@ impl<T: Stored> Store<T> {
 
     fn with<R>(&self, f: impl FnOnce(&mut Inner<T>) -> R) -> R {
         let mut g = self.inner.lock().unwrap();
-        let i = g.get_or_insert_with(|| Inner { value: T::default(), loaded: false, blocked: false, aside: false });
+        let i = g.get_or_insert_with(|| Inner { value: T::default(), loaded: false, blocked: false, aside: false, cleared: 0 });
         f(i)
     }
 
@@ -86,44 +95,67 @@ impl<T: Stored> Store<T> {
     }
 
     pub fn path(&self) -> PathBuf {
-        paths::files_dir().join(self.file)
+        dir().join(self.file)
     }
 
     /// Reads the file on a worker thread (once per run).
     pub fn load(&'static self) {
         std::thread::spawn(move || {
+            self.wait_for_key();
             let _io = self.io.lock().unwrap();
             self.load_locked();
         });
     }
 
-    /// Changes the data now and saves it in the background. [drop_aside]: clearing also deletes
-    /// anything kept aside.
-    pub fn save(&'static self, value: T, drop_aside: bool) {
-        self.with(|i| i.value = value);
+    /// The keyring's question can stay up for two minutes: waited for before [io] is taken, so clearing and "Forgot
+    /// PIN?" don't wait for it. (After that the key is known, or the keyring is not asked again.)
+    fn wait_for_key(&self) {
+        if self.path().symlink_metadata().is_ok() || !self.aside_files().is_ok_and(|v| v.is_empty()) {
+            keys::get(false);
+        }
+    }
+
+    /// Changes the data now, in one step, and saves it in the background. (`f` must not call the store.)
+    pub fn update(&'static self, f: impl FnOnce(&mut T)) {
+        self.with(|i| f(&mut i.value));
+        events::send(self.event);
+        std::thread::spawn(move || {
+            self.wait_for_key();
+            let _io = self.io.lock().unwrap();
+            self.load_locked();
+            // Always the newest data, whatever order the saves run in.
+            crate::saved::tell(if !self.with(|i| i.blocked) && self.write(&self.get()) { Ok(()) } else { Err(()) });
+        });
+    }
+
+    /// Empties it now, and deletes the file and anything kept aside in the background. What is still being read or
+    /// brought back meanwhile doesn't come back.
+    pub fn clear(&'static self) {
+        self.with(|i| {
+            i.value = T::default();
+            i.cleared += 1;
+        });
         events::send(self.event);
         std::thread::spawn(move || {
             let _io = self.io.lock().unwrap();
-            if drop_aside {
-                for f in self.aside_files().unwrap_or_default() {
-                    let _ = std::fs::remove_file(f);
-                }
-                let aside = !self.aside_files().is_ok_and(|v| v.is_empty());
-                self.with(|i| {
-                    i.aside = aside;
+            for f in self.aside_files().unwrap_or_default() {
+                let _ = std::fs::remove_file(f);
+            }
+            let aside = !self.aside_files().is_ok_and(|v| v.is_empty());
+            let gone = remove(&self.path());
+            let new = self.with(|i| {
+                i.aside = aside;
+                i.cleared -= 1;
+                // Nothing of the file is wanted any more, also when it wasn't read yet.
+                if gone {
+                    i.loaded = true;
                     i.blocked = false;
-                });
-            }
-            self.load_locked();
-            if self.with(|i| i.blocked) {
-                crate::saved::tell(Err::<(), ()>(()));
-                return;
-            }
-            // Always the newest data, whatever order the saves run in.
-            let v = self.get();
-            if !self.write(&v) {
-                crate::saved::tell(Err::<(), ()>(()));
-            }
+                }
+                i.value.clone()
+            });
+            // (What was added since.)
+            crate::saved::tell(if gone && (new.is_empty() || self.write(&new)) { Ok(()) } else { Err(()) });
+            events::send(self.event);
         });
     }
 
@@ -137,7 +169,7 @@ impl<T: Stored> Store<T> {
         }
         // (A folder that can't be listed may still hold copies.)
         let copies = self.aside_files().is_ok_and(|v| v.iter().fold(true, |ok, f| remove(f) & ok));
-        let gone = copies & intact::forget(&paths::files_dir());
+        let gone = copies & intact::forget(&dir());
         self.with(|i| {
             i.value = T::default();
             i.loaded = true;
@@ -148,34 +180,43 @@ impl<T: Stored> Store<T> {
         gone
     }
 
-    pub fn update(&'static self, f: impl FnOnce(&mut T)) {
-        let mut v = self.get();
-        f(&mut v);
-        self.save(v, false);
-    }
-
     fn load_locked(&self) {
         if self.with(|i| std::mem::replace(&mut i.loaded, true)) {
             return;
         }
         let recovered = self.recover_aside();
         let from_file = self.read_file();
+        self.join(recovered, from_file);
+    }
+
+    /// The key is there after all: what was put aside in this run comes back now, not only after the next start.
+    fn recover(&self) {
+        let _io = self.io.lock().unwrap();
+        // (Else it still loads, and finds it by itself.)
+        if self.with(|i| i.loaded && i.aside && !i.blocked) {
+            self.join(self.recover_aside(), None);
+        }
+    }
+
+    /// [recovered] and [from_file] into what is there. The files of [recovered] go only when what is written holds them.
+    fn join(&self, recovered: Vec<(PathBuf, T)>, from_file: Option<T>) {
         let mut old: Vec<T> = from_file.into_iter().collect();
         old.extend(recovered.iter().map(|(_, v)| v.clone()));
-        if !old.is_empty() {
-            let any_recovered = !recovered.is_empty();
-            self.with(|i| {
+        let any_recovered = !recovered.is_empty();
+        // What was merged, itself: a change made since is saved by its own thread, on top of this.
+        let merged = self.with(|i| {
+            if i.cleared > 0 {
+                return None;
+            }
+            if !old.is_empty() {
                 let cur = std::mem::take(&mut i.value);
                 i.value = T::merge(cur, old, any_recovered);
-            });
-        }
-        if !recovered.is_empty() && !self.with(|i| i.blocked) {
-            let v = self.get();
-            if self.write(&v) {
-                // What they held is in the file now.
-                for (f, _) in &recovered {
-                    let _ = std::fs::remove_file(f);
-                }
+            }
+            (any_recovered && !i.blocked).then(|| i.value.clone())
+        });
+        if merged.is_some_and(|v| self.write(&v)) {
+            for (f, _) in &recovered {
+                let _ = std::fs::remove_file(f);
             }
         }
         let aside = !self.aside_files().is_ok_and(|v| v.is_empty());
@@ -229,7 +270,7 @@ impl<T: Stored> Store<T> {
     }
 
     fn move_aside(&self) -> bool {
-        let dir = paths::files_dir();
+        let dir = dir();
         let mut aside = dir.join(format!("{}.unreadable", self.file));
         if aside.exists() {
             aside = dir.join(format!("{}.unreadable.{}", self.file, paths::now_ms()));
@@ -238,7 +279,7 @@ impl<T: Stored> Store<T> {
     }
 
     fn aside_files(&self) -> std::io::Result<Vec<PathBuf>> {
-        kept_copies(&paths::files_dir(), self.file)
+        kept_copies(&dir(), self.file)
     }
 
     fn recover_aside(&self) -> Vec<(PathBuf, T)> {
@@ -286,6 +327,12 @@ impl<T: Stored> Store<T> {
     }
 }
 
+/// The keyring answers after all.
+pub fn recover_now() {
+    crate::data::history::STORE.recover();
+    crate::data::values::STORE.recover();
+}
+
 /// Encrypts what is still an ordinary file (the keyring answers again).
 pub fn seal_now() {
     if let Some(key) = keys::get(true) {
@@ -297,6 +344,115 @@ pub fn seal_now() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
+
+    pub fn dir() -> PathBuf {
+        let d = std::env::temp_dir().join(format!("sumctrl-store-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[derive(Clone, Default, PartialEq, Debug, Serialize, serde::Deserialize)]
+    struct Words(Vec<String>);
+    impl Stored for Words {
+        fn merge(current: Self, old: Vec<Self>, _: bool) -> Self {
+            Words(current.0.into_iter().chain(old.into_iter().flat_map(|w| w.0)).collect())
+        }
+        fn is_empty(&self) -> bool {
+            self.0.is_empty()
+        }
+    }
+    fn words(w: &[&str]) -> Words {
+        Words(w.iter().map(|x| x.to_string()).collect())
+    }
+    /// A list put aside, as it comes back.
+    fn aside(s: &Store<Words>, w: &Words) -> Vec<(PathBuf, Words)> {
+        let f = dir().join(format!("{}.unreadable", s.file));
+        std::fs::write(&f, keys::seal(&keys::get(false).unwrap(), &serde_json::to_vec(w).unwrap()).unwrap()).unwrap();
+        s.with(|i| (i.loaded, i.aside) = (true, true));
+        let v = s.recover_aside();
+        assert_eq!(v.len(), 1);
+        v
+    }
+    fn on_disk(s: &Store<Words>) -> Option<Words> {
+        let b = std::fs::read(s.path()).ok()?;
+        s.decode(&keys::open(&keys::get(false).unwrap(), &b)?)
+    }
+    /// The threads that save have run.
+    fn settled(s: &Store<Words>, f: impl Fn(&Store<Words>) -> bool) {
+        for _ in 0..200 {
+            if f(s) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        drop(s.io.lock().unwrap());
+    }
+
+    #[test]
+    fn a_change_while_a_list_comes_back_loses_neither() {
+        static S: Store<Words> = Store::new("test-both.json", Event::History);
+        let back = aside(&S, &words(&["old"]));
+        let (started, wait) = std::sync::mpsc::channel();
+        let (joined, done) = std::sync::mpsc::channel::<()>();
+        let t = std::thread::spawn(move || {
+            S.update(|w| {
+                started.send(()).unwrap();
+                // (The list comes back now, if it can.)
+                let _ = done.recv_timeout(Duration::from_millis(300));
+                w.0.insert(0, "new".into());
+            })
+        });
+        wait.recv().unwrap();
+        {
+            let _io = S.io.lock().unwrap();
+            S.join(back, None);
+        }
+        let _ = joined.send(());
+        t.join().unwrap();
+        settled(&S, |s| on_disk(s).is_some_and(|w| w.0.len() == 2));
+        assert_eq!(S.get(), words(&["new", "old"]));
+        assert_eq!(on_disk(&S), Some(words(&["new", "old"])));
+        assert!(S.aside_files().unwrap().is_empty() && !S.set_aside());
+        assert!(S.erase());
+    }
+
+    #[test]
+    fn cleared_while_a_list_comes_back_stays_empty() {
+        static S: Store<Words> = Store::new("test-clear.json", Event::History);
+        let back = aside(&S, &words(&["old"]));
+        S.with(|i| i.value = words(&["now"]));
+        assert!(S.write(&S.get()));
+        {
+            // (It is being read.)
+            let _io = S.io.lock().unwrap();
+            S.clear();
+            std::thread::sleep(Duration::from_millis(100));
+            S.join(back, None);
+        }
+        settled(&S, |s| !s.path().exists());
+        assert_eq!(S.get(), words(&[]));
+        assert!(!S.path().exists() && S.aside_files().unwrap().is_empty() && !S.set_aside());
+        // What is added after that is kept, and only that.
+        S.update(|w| w.0.push("later".into()));
+        settled(&S, |s| s.path().exists());
+        assert_eq!((S.get(), on_disk(&S)), (words(&["later"]), Some(words(&["later"]))));
+        assert!(S.erase());
+    }
+
+    #[test]
+    fn cleared_before_it_was_read_stays_empty() {
+        static S: Store<Words> = Store::new("test-unread.json", Event::History);
+        assert!(S.write(&words(&["old"])));
+        S.clear();
+        settled(&S, |s| !s.path().exists());
+        S.load();
+        S.update(|w| w.0.push("new".into()));
+        settled(&S, |s| s.path().exists());
+        assert_eq!((S.get(), on_disk(&S)), (words(&["new"]), Some(words(&["new"]))));
+        assert!(S.erase());
+    }
 
     #[test]
     fn kept_copies_count_until_they_are_gone() {

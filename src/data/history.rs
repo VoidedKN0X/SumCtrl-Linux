@@ -52,16 +52,16 @@ pub fn entries() -> Vec<HistoryEntry> {
 
 pub fn add(tokens: Vec<String>, result: String) {
     let now = crate::data::paths::now_ms();
-    let mut cur = entries();
     // The same sum twice in a row is kept once.
-    if cur.first().is_some_and(|e| e.tokens == tokens && e.result == result) {
+    if entries().first().is_some_and(|e| e.tokens == tokens && e.result == result) {
         return;
     }
-    // Ids stay unique even for two sums in the same millisecond.
-    let id = cur.first().map(|e| e.id + 1).unwrap_or(0).max(now);
-    cur.insert(0, HistoryEntry { id, time: now, tokens, result, note: None });
-    cur.truncate(MAX);
-    STORE.save(History(cur), false);
+    STORE.update(|h| {
+        // Ids stay unique even for two sums in the same millisecond.
+        let id = h.0.first().map(|e| e.id + 1).unwrap_or(0).max(now);
+        h.0.insert(0, HistoryEntry { id, time: now, tokens, result, note: None });
+        h.0.truncate(MAX);
+    });
 }
 
 pub fn remove(id: i64) {
@@ -80,7 +80,7 @@ pub fn set_note(id: i64, note: &str) {
 
 /// Deletes the history, and any earlier history kept aside because it couldn't be opened.
 pub fn clear() {
-    STORE.save(History::default(), true);
+    STORE.clear();
 }
 
 // ---------- CSV ----------

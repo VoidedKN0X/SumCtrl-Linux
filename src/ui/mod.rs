@@ -8,6 +8,7 @@ pub mod calculate;
 pub mod convert;
 #[cfg(feature = "testhooks")]
 pub mod frametest;
+pub mod hint;
 pub mod home;
 pub mod cover;
 pub mod fit;

@@ -655,21 +655,15 @@ fn dates_tool(win: &Window, col: &gtk::Box) {
 
 const LOAN_ROWS_FIRST: usize = 24;
 
-fn loan_line(cells: [&str; 5], header: bool) -> gtk::Box {
+/// `wide`: the most characters in each column.
+fn loan_line(cells: &[String; 5], wide: &[usize; 5], header: bool) -> gtk::Box {
     let r = hbox(6);
     r.add_css_class("loan-line");
     if header {
         r.add_css_class("header");
     }
     for (i, c) in cells.iter().enumerate() {
-        let l = gtk::Label::builder().label(*c).xalign(if i == 0 { 0.0 } else { 1.0 }).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::Start).build();
-        if i == 0 {
-            l.set_hexpand(false);
-            l.set_width_chars(3);
-        } else {
-            l.set_width_chars(6);
-        }
-        r.append(&l);
+        r.append(&gtk::Label::builder().label(c).xalign(if i == 0 { 0.0 } else { 1.0 }).hexpand(i > 0).width_chars(wide[i] as i32).build());
     }
     r
 }
@@ -707,12 +701,24 @@ fn loan_tool(col: &gtk::Box) {
         out.append(&res);
         out.append(&ctrl_label(t("Month by month")));
         let table = ctrl_card(true);
-        table.append(&loan_line([t("#"), t("Payment"), t("Interest"), t("Principal"), t("Left")], true));
+        let money = |v: &Dec| fmt.grouped(&v.to_plain_string());
+        let mut lines = vec![[t("#"), t("Payment"), t("Interest"), t("Principal"), t("Left")].map(str::to_string)];
         let all = show_all.get();
         for row in loan.rows.iter().take(if all { usize::MAX } else { LOAN_ROWS_FIRST }) {
-            table.append(&loan_line([&row.month.to_string(), &fmt.grouped(&row.payment.to_plain_string()), &fmt.grouped(&row.interest.to_plain_string()), &fmt.grouped(&row.principal.to_plain_string()), &fmt.grouped(&row.balance.to_plain_string())], false));
+            lines.push([row.month.to_string(), money(&row.payment), money(&row.interest), money(&row.principal), money(&row.balance)]);
         }
-        out.append(&table);
+        let mut wide = [3, 6, 6, 6, 6];
+        for l in &lines {
+            for (w, c) in wide.iter_mut().zip(l) {
+                *w = (*w).max(c.chars().count());
+            }
+        }
+        for (i, l) in lines.iter().enumerate() {
+            table.append(&loan_line(l, &wide, i == 0));
+        }
+        // (Large amounts at a large text size: the table goes sideways, instead of the page getting wider than the screen.)
+        let sideways = gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).child(&table).build();
+        out.append(&sideways);
         if !all && loan.rows.len() > LOAN_ROWS_FIRST {
             let (sa, rr) = (show_all.clone(), rr.clone());
             out.append(&pill_button(&f("Show all {n} months", &[("n", &loan.rows.len())]), move || {

@@ -19,9 +19,10 @@ static KEY: Mutex<Option<[u8; 32]>> = Mutex::new(None);
 /// One look-up (and at most one new key) at a time: the history and the values load together.
 static GETTING: Mutex<()> = Mutex::new(());
 
-/// Keyring calls give up after this: a keyring that never answers (or an unlock prompt nobody
-/// sees) must not leave the app waiting for ever.
-const KEYRING_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+/// Keyring calls give up after this: a keyring that never answers must not leave the app waiting for ever. Every step
+/// has its own limit in guard.rs: 15 s for an answer, two minutes for the question about the keyring's password, so there
+/// is time to type it. (15 s for all of it closed that question under who was still typing.)
+const KEYRING_WAIT: std::time::Duration = std::time::Duration::from_secs(150);
 
 enum Found {
     Key([u8; 32]),
@@ -49,6 +50,11 @@ async fn store(key: [u8; 32]) -> bool {
 
 /// The data key; with [create], one is made when the keyring has none. Call on a worker thread.
 pub fn get(create: bool) -> Option<[u8; 32]> {
+    // Unit tests never touch the keyring.
+    #[cfg(test)]
+    if cfg!(test) {
+        return Some([9; 32]);
+    }
     if crate::hook!("SUMCTRL_NO_KEYRING").ok().is_some() {
         return None;
     }
@@ -67,10 +73,32 @@ pub fn get(create: bool) -> Option<[u8; 32]> {
         }
         _ => None,
     };
-    if let Some(k) = key {
-        *KEY.lock().unwrap() = Some(k);
+    match key {
+        Some(k) => {
+            *KEY.lock().unwrap() = Some(k);
+            // What was put aside meanwhile comes back.
+            if MISSED.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                std::thread::spawn(super::store::recover_now);
+            }
+        }
+        None => MISSED.store(true, std::sync::atomic::Ordering::SeqCst),
     }
     key
+}
+
+/// The keyring was asked for the key and didn't give it.
+static MISSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn missed() -> bool {
+    MISSED.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// "Try again": the keyring may show the question for its password once more, also after a "no".
+pub fn try_now() {
+    std::thread::spawn(|| {
+        guard::ask_again();
+        get(false);
+    });
 }
 
 /// [later] is waiting for the keyring.

@@ -424,10 +424,19 @@ pub fn message_view(icon_name: &str, title: &str, body: Option<&str>, action: Op
     b
 }
 
+/// How wide a sheet asks to be: `most`, or the window where that's narrower. (Its height is measured at this width: at 480
+/// on a phone the text took fewer lines than on the page, and the buttons stood on the edge of the screen.)
+pub fn sheet_width(parent: &impl IsA<gtk::Widget>, most: i32) -> i32 {
+    match parent.as_ref().root().map_or(0, |r| r.width()) {
+        w if w > 0 => w.min(most),
+        _ => most,
+    }
+}
+
 /// Picks one of [options] in a bottom sheet (ChoiceSheet); the current one has a check mark.
 pub fn choice_sheet<T: Clone + PartialEq + 'static>(parent: &impl IsA<gtk::Widget>, title: &str, options: Vec<(T, String)>, selected: Option<T>, on: impl Fn(T) + 'static) -> adw::Dialog {
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_start(12).margin_end(12).margin_bottom(16).build();
-    let d = adw::Dialog::builder().content_width(480).title(title).build();
+    let d = adw::Dialog::builder().content_width(sheet_width(parent, 480)).title(title).build();
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&adw::HeaderBar::new());
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(560).child(&list).build();
@@ -637,14 +646,24 @@ pub fn result_row(label_text: &str, value: &str, emphasis: bool) -> gtk::Box {
     }
     let line = adw::WrapBox::builder().child_spacing(12).line_spacing(2).justify(adw::JustifyMode::Fill).justify_last_line(true).hexpand(true).build();
     line.append(&label(label_text, &["result-label"]));
-    line.append(&gtk::Label::builder().label(value).xalign(1.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["result-value"]).build());
+    // (The main one stays on one line with its currency, in smaller letters if need be.)
+    let value = if emphasis { value.replace(' ', "\u{a0}") } else { value.to_string() };
+    let v = gtk::Label::builder().label(value).xalign(1.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["result-value"]).build();
+    line.append(&v);
+    // (A large amount at a large text size: smaller letters, not a line break between its digits.)
+    let within = line.downgrade();
+    crate::ui::fit::when_sized(&v, move |l, width| {
+        let room = within.upgrade().map_or(0, |x| x.width());
+        word_fits(l, if room > 0 { room.min(width) } else { width - 80 });
+    });
     r.append(&line);
     r
 }
 
 /// A filled, rounded button (PillButton).
 pub fn pill_button(text: &str, on: impl Fn() + 'static) -> gtk::Button {
-    let b = gtk::Button::builder().label(text).css_classes(["pill-button"]).halign(gtk::Align::Start).build();
+    let l = gtk::Label::builder().label(text).wrap(true).justify(gtk::Justification::Center).build();
+    let b = gtk::Button::builder().child(&l).css_classes(["pill-button"]).halign(gtk::Align::Start).build();
     b.connect_clicked(move |_| on());
     b
 }

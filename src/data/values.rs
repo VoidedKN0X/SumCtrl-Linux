@@ -76,9 +76,10 @@ pub fn memory() -> Option<Dec> {
 
 /// M+ (or M− with a negative [v]).
 pub fn add_to_memory(v: &Dec) {
-    let now = memory().unwrap_or_else(Dec::zero);
-    let m = now.add_mc(v).to_plain_string();
-    STORE.update(|s| s.memory = Some(m));
+    STORE.update(|s| {
+        let now = s.memory.as_deref().and_then(Dec::parse).unwrap_or_else(Dec::zero);
+        s.memory = Some(now.add_mc(v).to_plain_string());
+    });
 }
 
 /// MC.

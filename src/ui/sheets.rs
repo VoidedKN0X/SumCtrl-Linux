@@ -68,6 +68,11 @@ pub fn history_sheet(win: &Window) {
     d.present(Some(win.widget()));
 }
 
+/// The button for a list that is kept aside because the keyring didn't give its key.
+fn try_again(aside: bool) -> Option<(&'static str, Box<dyn Fn()>)> {
+    (aside && crate::data::keys::missed()).then(|| (t("Try again"), Box::new(crate::data::keys::try_now) as Box<dyn Fn()>))
+}
+
 fn build_history(win: &Window, d: &adw::Dialog, body: &gtk::Box, actions: &gtk::Box, toasts: &adw::ToastOverlay) {
     clear(body);
     clear(actions);
@@ -88,7 +93,7 @@ fn build_history(win: &Window, d: &adw::Dialog, body: &gtk::Box, actions: &gtk::
         } else {
             t("Every sum you finish with = shows up here. Tap one to use its result again, add a note to it, or export them all as a CSV file for a spreadsheet.")
         };
-        body.append(&message_view("sumctrl-history-symbolic", if enabled { t("No sums yet") } else { t("History is off") }, Some(body_text), None));
+        body.append(&message_view("sumctrl-history-symbolic", if enabled { t("No sums yet") } else { t("History is off") }, Some(body_text), try_again(history::STORE.set_aside())));
         return;
     }
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["background"]).margin_bottom(24).build();
@@ -107,15 +112,28 @@ fn build_history(win: &Window, d: &adw::Dialog, body: &gtk::Box, actions: &gtk::
     body.append(&list);
 }
 
+/// A number is never cut off ("1,2193…" without its "E23" is another number): smaller letters where it's wider than `col`,
+/// and a second line when they'd be too small.
+fn whole_number(l: &gtk::Label, col: &gtk::Box) {
+    l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    let col = col.downgrade();
+    crate::ui::fit::when_sized(l, move |l, width| {
+        let room = col.upgrade().map_or(0, |c| c.width());
+        crate::ui::widgets::word_fits(l, if room > 0 { room.min(width) } else { width - 130 });
+    });
+}
+
 fn history_row(_win: &Window, d: &adw::Dialog, e: &HistoryEntry, fmt: &NumFmt) -> gtk::ListBoxRow {
     let row = hbox(4);
     row.add_css_class("sheet-row");
     let col = vbox(2);
     col.set_hexpand(true);
-    let sum = gtk::Label::builder().label(format!("{} =", render::tokens(&e.tokens, fmt))).xalign(1.0).justify(gtk::Justification::Right).wrap(true).wrap_mode(gtk::pango::WrapMode::Char).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["hist-sum"]).build();
+    let sum = gtk::Label::builder().label(format!("{} =", render::tokens(&e.tokens, fmt))).xalign(1.0).justify(gtk::Justification::Right).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(4).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["hist-sum"]).build();
     col.append(&sum);
     let result = Dec::parse(&e.result).map(|v| fmt.result(&v)).unwrap_or_else(|| e.result.clone());
-    col.append(&gtk::Label::builder().label(result).xalign(1.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["hist-result"]).build());
+    let result = gtk::Label::builder().label(result).xalign(1.0).justify(gtk::Justification::Right).wrap(true).css_classes(["hist-result"]).build();
+    whole_number(&result, &col);
+    col.append(&result);
     if let Some(n) = e.note.as_deref().filter(|n| !n.trim().is_empty()) {
         col.append(&gtk::Label::builder().label(n).xalign(1.0).justify(gtk::Justification::Right).wrap(true).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["hist-note"]).build());
     }
@@ -220,7 +238,7 @@ fn build_values(d: &adw::Dialog, body: &gtk::Box, actions: &gtk::Box, current: O
     mem.append(&mv);
     body.append(&mem);
     if stored.values.is_empty() {
-        body.append(&message_view("sumctrl-data-object-symbolic", t("No named values"), Some(if values::STORE.set_aside() { t("Your earlier named values are stored encrypted on this phone and couldn't be opened, so they were kept aside, not deleted. They come back by themselves if they can be opened again.") } else { t("Save a result under a name, like rate or rent, and use it in later sums with every digit it was saved with. They are kept encrypted on this phone.") }), None));
+        body.append(&message_view("sumctrl-data-object-symbolic", t("No named values"), Some(if values::STORE.set_aside() { t("Your earlier named values are stored encrypted on this phone and couldn't be opened, so they were kept aside, not deleted. They come back by themselves if they can be opened again.") } else { t("Save a result under a name, like rate or rent, and use it in later sums with every digit it was saved with. They are kept encrypted on this phone.") }), try_again(values::STORE.set_aside())));
         return;
     }
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["background"]).margin_bottom(24).build();
@@ -231,7 +249,9 @@ fn build_values(d: &adw::Dialog, body: &gtk::Box, actions: &gtk::Box, current: O
         col.set_hexpand(true);
         col.append(&gtk::Label::builder().label(&v.name).xalign(0.0).css_classes(["value-name"]).build());
         let shown = Dec::parse(&v.value).map(|x| fmt.result(&x)).unwrap_or_else(|| v.value.clone());
-        col.append(&gtk::Label::builder().label(shown).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["value-number"]).build());
+        let shown = gtk::Label::builder().label(shown).xalign(0.0).wrap(true).css_classes(["value-number"]).build();
+        whole_number(&shown, &col);
+        col.append(&shown);
         row.append(&col);
         let name = v.name.clone();
         row.append(&small_button("sumctrl-close-symbolic", t("Delete this value"), move || values::remove(&name)));
@@ -252,6 +272,7 @@ fn build_values(d: &adw::Dialog, body: &gtk::Box, actions: &gtk::Box, current: O
 fn name_dialog(parent: &adw::Dialog, value: &Dec) {
     let fmt = NumFmt::current();
     let e = adw::EntryRow::builder().title(t("Name")).activates_default(true).build();
+    crate::ui::hint::fits(&e);
     let lb = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).build();
     lb.append(&e);
     let hint = label(t("Letters, digits and _, starting with a letter. Use it in sums by name."), &["dim-label", "caption"]);
