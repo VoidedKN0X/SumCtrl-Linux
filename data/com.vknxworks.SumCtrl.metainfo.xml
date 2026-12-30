@@ -91,6 +91,13 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.22" date="2026-12-30">
+      <description>
+        <p>When the phone asks for the keyring's password while SumCtrl is open, a sum made in that moment no longer replaces the saved history, and a history you clear in that moment stays empty. You also have two minutes to type that password, and the history then comes back by itself.</p>
+        <p>When the keyring stayed shut, the history was already gone although the app lock stayed on. Now nothing is erased until the keyring is open.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.22</url>
+    </release>
     <release version="1.0.21" date="2026-12-30">
       <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.21</url>
     </release>

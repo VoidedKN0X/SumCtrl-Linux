@@ -4,6 +4,16 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-30)
+
+**Fixed: the history and the keyring's password.** When the phone asks for the keyring's password while SumCtrl is open, a sum made in that moment no longer replaces the saved history, and a history you clear in that moment stays empty. You also have two minutes to type that password, and the history then comes back by itself.
+
+**Fixed: "Forgot PIN?" asks the keyring first.** When the keyring stayed shut, the history was already gone although the app lock stayed on. Now nothing is erased until the keyring is open.
+
+**Better: large text.** Long results in the history show all their digits, long sums go over up to four lines, and the table of the loan calculator can be moved sideways instead of running off the screen.
+
+Tested on a Fairphone 6: updating over 1.0.21 with an app PIN, a wrong and a right PIN, five starts from the lock page, and large text. The keyring's question was tried in the same system on a PC, with a password typed after 25 seconds. Turning the phone itself and a finger on the screen were not tried.
+
 ## v1.0.21 (2026-12-30)
 
 typed while the phone's keyring still asks for its password, it waits for the answer and says so, instead of failing after a few seconds. The password can be typed at leisure; SumCtrl then opens by itself.
