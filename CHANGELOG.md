@@ -14,7 +14,7 @@ at a large text size the Programmer page fits the screen. AND, XOR, NOT and mod 
 
 **Fixed:** when you close the question for the phone's password after "Forgot PIN?", SumCtrl says that nothing was deleted and you can go on with your PIN.
 
-Checked on a PC with the phone's system: every page upright and on its side at normal and twice the text size in German, French and English, the lock page with a wrong and a right PIN, "Forgot PIN?" refused, and 100 starts with and without an app PIN. On a Fairphone 6: updated over 1.0.18 with an app PIN, a wrong PIN refused, the Programmer page and the named values with large text. Not tried: a real finger on the screen, and turning the phone itself.
+Checked on a PC with the phone's system: every page at normal and twice the text size, upright in German, French and English and on its side in English (the lock page also in German), the lock page with a wrong and a right PIN, "Forgot PIN?" refused, and 100 starts with and without an app PIN. On a Fairphone 6: updated over 1.0.18 with an app PIN, a wrong PIN refused, the Programmer page and the named values with large text. Not tried: a real finger on the screen, and turning the phone itself.
 
 ## v1.0.18 (2026-12-29)
 
