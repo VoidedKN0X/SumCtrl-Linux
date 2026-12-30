@@ -16,7 +16,7 @@ Tested on a Fairphone 6: updating over 1.0.21 with an app PIN, a wrong and a rig
 
 ## v1.0.21 (2026-12-30)
 
-typed while the phone's keyring still asks for its password, it waits for the answer and says so, instead of failing after a few seconds. The password can be typed at leisure; SumCtrl then opens by itself.
+**PIN:** typed while the phone's keyring still asks for its password, it waits for the answer and says so, instead of failing after a few seconds. The password can be typed at leisure; SumCtrl then opens by itself.
 
 **Very large text:** the names of the fields in the tools can be read whole (two fields side by side now stand below each other), a long result in the converter gets smaller letters instead of a line end in the middle of the number, and the name of the page in the tab bar fits.
 
@@ -28,7 +28,7 @@ With the phone on its side, the page for your PIN goes back to its top after a w
 
 ## v1.0.19 (2026-12-30)
 
-at a large text size the Programmer page fits the screen. AND, XOR, NOT and mod get smaller letters there, the digits stay big. Before, the page was wider than the screen.
+**Better:** at a large text size the Programmer page fits the screen. AND, XOR, NOT and mod get smaller letters there, the digits stay big. Before, the page was wider than the screen.
 
 **Better:** long titles, such as "Margin and markup" or the French "Valeurs nommées", go on to a second line at a large text size and are whole.
 
@@ -40,7 +40,7 @@ Checked on a PC with the phone's system: every page at normal and twice the text
 
 ## v1.0.18 (2026-12-29)
 
-Typing with the phone on its side: when the keyboard leaves only a low strip of the window, the number you type and the cursor stay in sight, in the converter and in every tool; the tab bar steps aside meanwhile. A question you type in, such as the name for a saved result, keeps the cursor when the keyboard opens.
+**Better:** Typing with the phone on its side: when the keyboard leaves only a low strip of the window, the number you type and the cursor stay in sight, in the converter and in every tool; the tab bar steps aside meanwhile. A question you type in, such as the name for a saved result, keeps the cursor when the keyboard opens.
 
 A long list of numbers in Statistics has its right height from the first moment, also when the app is opened with the phone on its side.
 
@@ -48,7 +48,7 @@ Checked on a PC with the phone's system: typing in windows as low as the keyboar
 
 ## v1.0.17 (2026-12-28)
 
-with the phone on its side and at a large text size, the whole sum, the keys and the units fit the screen. The keys stay in place while you type, the last digits of a long sum stay visible, and a new text size counts at once.
+**Better:** with the phone on its side and at a large text size, the whole sum, the keys and the units fit the screen. The keys stay in place while you type, the last digits of a long sum stay visible, and a new text size counts at once.
 
 **Fixed:** a long list of numbers in Statistics is whole again after the phone was turned; before, part of it could be cut off.
 
@@ -58,7 +58,7 @@ Checked on a Fairphone 6: how fast the keys answer, update from 1.0.16 with a PI
 
 ## v1.0.16 (2026-12-27)
 
-The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. In "Date difference" the second date is called "Bis", "Tot" or "Au" in German, Dutch and French, no longer by the word for a direction. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
+**Better:** The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. In "Date difference" the second date is called "Bis", "Tot" or "Au" in German, Dutch and French, no longer by the word for a direction. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
 
 Checked on a PC with the phone's system: the calendar and "Date difference" in four languages and three text sizes, and the fingerprint with a stand-in reader. Checked on a Fairphone 6: the update keeps your PIN, a wrong one is refused, the app locks when another app covers it, choosing a day in another month in the calendar (in English), and the lock page in German with very large text. Not tried: a real finger, a screen reader.
 
@@ -104,7 +104,7 @@ If "Forgot PIN?" is interrupted, SumCtrl now finishes it at the next start, befo
 
 ## v1.0.8 (2026-12-22)
 
-The converter has torque (N·m, kgf·m, lbf·ft, lbf·in) and frequency (Hz to GHz, rpm, rad/s). Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.
+**New:** The converter has torque (N·m, kgf·m, lbf·ft, lbf·in) and frequency (Hz to GHz, rpm, rad/s). Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.
 
 ## v1.0.7 (2026-12-18)
 
