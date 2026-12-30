@@ -409,6 +409,10 @@ fn percent_card(form: &Form, title: &str, a: (&'static str, &str, Option<&str>),
     card.append(&ctrl_label(title));
     let row = hbox(10);
     row.set_homogeneous(true);
+    // At large text the two fields stand below each other: side by side their names had room for three letters.
+    crate::ui::fit::when_sized(&row, |r, width| {
+        r.set_orientation(if large_text() && width < 600 { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal });
+    });
     row.append(&form.input(a.0, a.1, a.2, true, None));
     row.append(&form.input(b.0, b.1, None, true, None));
     card.append(&row);
@@ -766,7 +770,7 @@ fn currency_tool(win: &Window, col: &gtk::Box) {
             holder2.append(&btn);
         }
         // The rate is saved as you type it, so it's still there next time.
-        let rate = number_input(&f("Rate: 1 {from} is how many {to}", &[("from", &s.fx_from), ("to", &s.fx_to)]), &form2.get("rate"), Some(&s.fx_to), true, None, {
+        let rate = number_input(&f("Rate: 1 {from} in {to}", &[("from", &s.fx_from), ("to", &s.fx_to)]), &form2.get("rate"), Some(&s.fx_to), true, None, {
             let form3 = form2.clone();
             move |r| {
                 settings::update(|s| s.fx_rate = r.clone());

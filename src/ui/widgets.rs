@@ -49,11 +49,29 @@ pub fn clear(b: &gtk::Box) {
     }
 }
 
+/// A long heading goes over two lines (GTK's own cuts it off with "…").
+fn wrap_title(w: &gtk::Widget) {
+    let mut c = w.first_child();
+    while let Some(ch) = c {
+        match ch.downcast_ref::<gtk::Label>() {
+            Some(l) if l.has_css_class("heading") => {
+                l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+                l.set_wrap(true);
+                l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            }
+            Some(_) => {}
+            None => wrap_title(&ch),
+        }
+        c = ch.next_sibling();
+    }
+}
+
 pub fn group(title: Option<&str>, footer: Option<&str>) -> adw::PreferencesGroup {
     let g = adw::PreferencesGroup::new();
     if let Some(t) = title {
         // SectionLabel: mono, upper case, in the muted tone.
         g.set_title(&glib::markup_escape_text(&t.to_uppercase()));
+        wrap_title(g.upcast_ref());
     }
     g.add_css_class("ctrl-group");
     if let Some(f) = footer {
@@ -135,6 +153,37 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon_name: Option<&str>, 
 /// The phone's text size is about 1.4 times the usual one, or larger.
 pub fn large_text() -> bool {
     gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 135_000)
+}
+
+/// Smaller letters when the widest word of `l` is wider than `room`.
+pub fn word_fits(l: &gtk::Label, room: i32) {
+    l.set_attributes(None);
+    l.set_wrap_mode(gtk::pango::WrapMode::Word);
+    let mut scale = 1.0;
+    for _ in 0..3 {
+        let word = l.measure(gtk::Orientation::Horizontal, -1).0;
+        if word <= room || room <= 0 {
+            break;
+        }
+        scale = f64::max(scale * room as f64 / word as f64 * 0.98, 0.65);
+        let small = gtk::pango::AttrList::new();
+        small.insert(gtk::pango::AttrFloat::new_scale(scale));
+        l.set_attributes(Some(&small));
+    }
+    l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+}
+
+/// The name in the tab bar's pill: smaller letters when the bar, with the icons beside it, would be wider than the window.
+pub fn tab_fits(bar: &gtk::Box, name: &gtk::Label) {
+    let bar = bar.downgrade();
+    crate::ui::fit::when_sized(name, move |l, width| {
+        let Some(bar) = bar.upgrade() else { return };
+        l.set_attributes(None);
+        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+        let wide = |w: &gtk::Widget| w.measure(gtk::Orientation::Horizontal, -1).0;
+        word_fits(l, width - 52 - (wide(bar.upcast_ref()) - wide(l.upcast_ref())));
+        l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    });
 }
 
 /// Up to three lines at large text, two else, then "…". A word that alone is wider than the room gets smaller letters first,
@@ -463,6 +512,7 @@ pub fn number_input_max(title: &str, value: &str, suffix: Option<&str>, decimals
             text.set_placeholder_text(Some(p));
         }
     }
+    name_fits(&e);
     let last = Rc::new(std::cell::RefCell::new(value.to_string()));
     let on = Rc::new(on);
     e.connect_changed(move |e| {
@@ -484,6 +534,41 @@ pub fn number_input_max(title: &str, value: &str, suffix: Option<&str>, decimals
     let lb = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).hexpand(true).build();
     lb.append(&e);
     lb
+}
+
+/// The name of a field gets smaller letters when it is wider than the field.
+fn name_fits(e: &adw::EntryRow) {
+    fn names(w: &gtk::Widget, title: &str, found: &mut Vec<gtk::Label>) {
+        let mut c = w.first_child();
+        while let Some(ch) = c {
+            match ch.downcast_ref::<gtk::Label>() {
+                Some(l) if l.text() == title => found.push(l.clone()),
+                _ => names(&ch, title, found),
+            }
+            c = ch.next_sibling();
+        }
+    }
+    let mut found = vec![];
+    names(e.upcast_ref(), &e.title(), &mut found);
+    for l in found {
+        crate::ui::fit::when_sized(&l, |l, _| {
+            let l = l.clone();
+            glib::idle_add_local_once(move || {
+                // (The pencil stands in the same box: the typed text has the room beside it, and so has the name.)
+                let text = l.parent().and_then(|p| std::iter::successors(p.first_child(), |c| c.next_sibling()).find(|c| c.is::<gtk::Text>()));
+                let room = text.or(l.parent()).map_or(0, |w| w.width());
+                l.set_attributes(None);
+                l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+                let whole = l.measure(gtk::Orientation::Horizontal, -1).1;
+                l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+                if room > 0 && whole > room {
+                    let small = gtk::pango::AttrList::new();
+                    small.insert(gtk::pango::AttrFloat::new_scale(f64::max(room as f64 / whole as f64 * 0.97, 0.65)));
+                    l.set_attributes(Some(&small));
+                }
+            });
+        });
+    }
 }
 
 /// The entry row inside a [number_input].

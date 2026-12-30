@@ -270,7 +270,7 @@
 "Radian": "Radiant",
 "Radians": "Bogenmaß",
 "Rate": "Satz",
-"Rate: 1 {from} is how many {to}": "Kurs: 1 {from} sind wie viele {to}",
+"Rate: 1 {from} in {to}": "Kurs: 1 {from} in {to}",
 "Reduce transparency": "Transparenz reduzieren",
 "Remove VAT": "MwSt. herausrechnen",
 "Remove from history": "Aus dem Verlauf entfernen",

@@ -270,7 +270,7 @@
 "Radian": "Radian",
 "Radians": "Radians",
 "Rate": "Taux",
-"Rate: 1 {from} is how many {to}": "Taux : 1 {from} vaut combien de {to}",
+"Rate: 1 {from} in {to}": "Taux : 1 {from} en {to}",
 "Reduce transparency": "Réduire la transparence",
 "Remove VAT": "Retirer la TVA",
 "Remove from history": "Retirer de l'historique",

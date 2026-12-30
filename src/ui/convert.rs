@@ -84,6 +84,10 @@ impl View {
                 self.result.remove_css_class(class);
             }
         }
+        // A long number gets smaller letters rather than a line end in the middle of it.
+        if self.result.width() > 0 {
+            word_fits(&self.result, self.result.width());
+        }
         for (id, b) in self.chips.borrow().iter() {
             b.set_widget_name("quiet");
             b.set_active(*id == cat.id);
@@ -211,6 +215,10 @@ pub fn view(win: &Window) -> gtk::Widget {
     card.append(&ctrl_label(t("To")));
     let result = gtk::Label::builder().xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::Char).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["convert-result"]).margin_top(4).margin_bottom(4).build();
     card.append(&result);
+    crate::ui::fit::when_sized(&result, |l, _| {
+        let l = l.clone();
+        gtk::glib::idle_add_local_once(move || word_fits(&l, l.width()));
+    });
     let (to_btn, to_value) = picker_field(t("Unit"), "", None, {
         let c = me_cell.clone();
         move || {
