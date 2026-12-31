@@ -4,6 +4,16 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2026-12-31)
+
+**Fixed:** **The programmer calculator can be used with the phone on its side.** There only the values were on the screen and none of the keys. The keys now stand beside the values.
+
+- With large text a long value (such as NOT 0) pushed the digits and "=" off the screen. The values now scroll above the keys.
+- Long values break between groups of digits, no longer in the middle of one.
+- A file read at the very moment it is saved for the first time no longer counts as damaged.
+
+Tested on a PC with the phone's system, upright and on its side, with normal text and with text twice as large, also on a narrow screen; a missing and a damaged lock file. On a Fairphone 6: the update from 1.0.23 with a PIN, a wrong and the right PIN, the lock after a time away, and the programmer calculator upright with normal and with very large text. Not tried there: the phone on its side.
+
 ## v1.0.23 (2026-12-31)
 
 **Fixed:** **Whole numbers up to 15 digits are shown in full.** 123456789 × 987654 gave 121 932 591 483 000 instead of 121 932 591 483 006, and going on with the result counted with the wrong number. The converter did the same from 11 digits.

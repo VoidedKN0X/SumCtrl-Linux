@@ -91,6 +91,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.24" date="2026-12-31">
+      <description>
+        <p>The programmer calculator can be used with the phone on its side. There only the values were on the screen and none of the keys. The keys now stand beside the values.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.24</url>
+    </release>
     <release version="1.0.23" date="2026-12-31">
       <description>
         <p>Whole numbers up to 15 digits are shown in full. 123456789 × 987654 gave 121 932 591 483 000 instead of 121 932 591 483 006, and going on with the result counted with the wrong number. The converter did the same from 11 digits.</p>
