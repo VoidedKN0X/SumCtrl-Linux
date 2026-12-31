@@ -91,6 +91,12 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.23" date="2026-12-31">
+      <description>
+        <p>Whole numbers up to 15 digits are shown in full. 123456789 × 987654 gave 121 932 591 483 000 instead of 121 932 591 483 006, and going on with the result counted with the wrong number. The converter did the same from 11 digits.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.23</url>
+    </release>
     <release version="1.0.22" date="2026-12-30">
       <description>
         <p>When the phone asks for the keyring's password while SumCtrl is open, a sum made in that moment no longer replaces the saved history, and a history you clear in that moment stays empty. You also have two minutes to type that password, and the history then comes back by itself.</p>

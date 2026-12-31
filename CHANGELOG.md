@@ -4,6 +4,19 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.23 (2026-12-31)
+
+**Fixed:** **Whole numbers up to 15 digits are shown in full.** 123456789 × 987654 gave 121 932 591 483 000 instead of 121 932 591 483 006, and going on with the result counted with the wrong number. The converter did the same from 11 digits.
+
+**A wrong entry no longer counts as 0.** A discount, tip, down payment or interest rate like "5-3" was taken as 0 and gave a result; now the field is marked in red and there is no result until it's right. An empty optional field still counts as 0.
+
+- A long result stays on one line in smaller letters where the screen is narrow or the text large, instead of going on in the middle of a number, and the live result isn't cut off.
+- "You divided by zero" can be read whole.
+- Large amounts in the loan table stand further apart, and short buttons like "From today" keep their words on one line.
+- After a window to save a file, the app could now and then close by itself; that is fixed.
+
+Tested on a PC with the phone's system: long sums typed key by key, going on with a result, the history and its CSV file, the converter, the money tools with wrong and right entries; in a window 360 px wide and on its side, with normal, larger and the largest text, in English, German and French; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.22 with a PIN, a wrong and the right PIN, and a long sum.
+
 ## v1.0.22 (2026-12-30)
 
 **Fixed: the history and the keyring's password.** When the phone asks for the keyring's password while SumCtrl is open, a sum made in that moment no longer replaces the saved history, and a history you clear in that moment stays empty. You also have two minutes to type that password, and the history then comes back by itself.
