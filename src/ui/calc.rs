@@ -491,8 +491,47 @@ impl CalcView {
                 l.set_attributes(None);
             }
         }
+        // A result is one number: smaller letters where it's wider than the screen, instead of a second line that begins
+        // in the middle of it. And the live result isn't cut off.
+        let one_line = |l: &gtk::Label, room: i32, now: f64| {
+            let wide = l.create_pango_layout(Some(&l.text())).pixel_size().0;
+            if room > 0 && f64::from(wide) * now > f64::from(room) {
+                let small = gtk::pango::AttrList::new();
+                small.insert(gtk::pango::AttrFloat::new_scale(f64::max(f64::from(room) / f64::from(wide) * 0.97, 0.3)));
+                l.set_attributes(Some(&small));
+                self.0.shrunk.set(true);
+            }
+        };
+        // A message stands there in two lines, smaller where they'd be more.
+        let message = |l: &gtk::Label, room: i32| {
+            let larger = gtk::Settings::default().map_or(1.0, |s| f64::max(f64::from(s.gtk_xft_dpi()) / 98304.0, 1.0));
+            let mut scale = 1.0;
+            while room > 0 {
+                let small = gtk::pango::AttrList::new();
+                small.insert(gtk::pango::AttrFloat::new_scale(scale));
+                let y = l.create_pango_layout(Some(&l.text()));
+                y.set_attributes(Some(&small));
+                y.set_width(room * gtk::pango::SCALE);
+                y.set_wrap(gtk::pango::WrapMode::WordChar);
+                l.set_attributes(Some(&small));
+                self.0.shrunk.set(true);
+                if y.line_count() <= 2 || scale * 0.9 < 0.53 / larger {
+                    break;
+                }
+                scale *= 0.9;
+            }
+        };
+        let live = |room: i32, now: f64| match state().error {
+            Some(_) => message(&labels[2], room),
+            None => one_line(&labels[2], room, now),
+        };
         let (w, h) = self.0.size.get();
         if !self.0.beside.get() || h <= 0 {
+            let room = self.0.display.width();
+            live(room, 1.0);
+            if state().evaluated {
+                one_line(&labels[0], room, 1.0);
+            }
             return;
         }
         // (The measured height has the margin below in it.)
@@ -521,6 +560,10 @@ impl CalcView {
                 l.set_attributes(Some(&small));
             }
             self.0.shrunk.set(true);
+        }
+        live(width, last);
+        if state().evaluated {
+            one_line(&labels[0], width, last);
         }
     }
 
@@ -557,6 +600,9 @@ impl CalcView {
             None => preview.as_ref().map(|p| format!("= {}", fmt.result(p))).unwrap_or_default(),
         };
         self.0.below.set_label(&below);
+        // (A message may take two lines.)
+        self.0.below.set_wrap(s.error.is_some());
+        self.0.below.set_lines(if s.error.is_some() { 2 } else { -1 });
         if s.error.is_some() {
             self.0.below.add_css_class("error");
         } else {
@@ -614,13 +660,13 @@ pub fn view(win: &Window) -> ViewParts {
     disp.set_valign(gtk::Align::End);
     disp.set_margin_top(8);
     disp.set_margin_bottom(8);
-    let above = gtk::Label::builder().xalign(1.0).justify(gtk::Justification::Right).wrap(true).wrap_mode(gtk::pango::WrapMode::Char).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["above-line"]).margin_bottom(4).build();
+    let above = gtk::Label::builder().xalign(1.0).justify(gtk::Justification::Right).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["above-line"]).margin_bottom(4).build();
     disp.append(&above);
     let readout = Readout::new();
     disp.append(&readout);
     let cursor_note = gtk::Label::builder().label(t("Typing at the cursor. Tap the end of the sum to type at the end again.")).xalign(1.0).justify(gtk::Justification::Right).wrap(true).css_classes(["cursor-note"]).visible(false).build();
     disp.append(&cursor_note);
-    let below = gtk::Label::builder().xalign(1.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["readout", "s24", "below"]).build();
+    let below = gtk::Label::builder().xalign(1.0).justify(gtk::Justification::Right).wrap_mode(gtk::pango::WrapMode::WordChar).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["readout", "s24", "below"]).build();
     disp.append(&below);
     display.append(&disp);
 

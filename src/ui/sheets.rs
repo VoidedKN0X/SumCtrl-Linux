@@ -113,13 +113,17 @@ fn build_history(win: &Window, d: &adw::Dialog, body: &gtk::Box, actions: &gtk::
 }
 
 /// A number is never cut off ("1,2193…" without its "E23" is another number): smaller letters where it's wider than `col`,
-/// and a second line when they'd be too small.
+/// and a second line, begun between two groups of digits, when they'd be too small.
 fn whole_number(l: &gtk::Label, col: &gtk::Box) {
     l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
     let col = col.downgrade();
     crate::ui::fit::when_sized(l, move |l, width| {
         let room = col.upgrade().map_or(0, |c| c.width());
-        crate::ui::widgets::word_fits(l, if room > 0 { room.min(width) } else { width - 130 });
+        let plain = l.text().replace('\u{200B}', "");
+        l.set_label(&plain);
+        if !crate::ui::widgets::word_fits_to(l, if room > 0 { room.min(width) } else { width - 130 }, 0.5) {
+            l.set_label(&plain.replace('\u{202F}', "\u{202F}\u{200B}"));
+        }
     });
 }
 

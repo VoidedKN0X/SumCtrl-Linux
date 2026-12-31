@@ -63,7 +63,7 @@ impl NumFmt {
         NumFmt::from(&super::settings::load())
     }
 
-    /// A calculator result: 12 significant digits, scientific notation when very big or very small.
+    /// A calculator result: 12 significant digits (whole numbers up to 15 in full), scientific notation when very big or very small.
     pub fn result(&self, v: &Dec) -> String {
         let r = engine::rounded(v);
         if r.is_zero() {
@@ -76,12 +76,12 @@ impl NumFmt {
         self.grouped(&r.to_plain_string())
     }
 
-    /// A converted value: up to [significant] significant digits, no trailing zeros.
+    /// A converted value: up to [significant] significant digits (whole numbers up to 15 in full), no trailing zeros.
     pub fn number_sig(&self, v: &Dec, significant: u32) -> String {
         if v.is_zero() {
             return "0".into();
         }
-        let r = v.round(significant, Round::HalfEven).strip_trailing_zeros();
+        let r = engine::rounded_to(v, significant);
         let exp = r.precision() - r.scale() - 1;
         if !(-9..15).contains(&exp) {
             return self.scientific(&r, exp);
@@ -112,7 +112,7 @@ impl NumFmt {
         if m.scale() < 0 {
             m = m.set_scale(0, Round::HalfEven);
         }
-        let m = m.to_plain_string().replace('.', &self.decimal.to_string());
+        let m = m.to_plain_string().replace('-', "−").replace('.', &self.decimal.to_string());
         format!("{m}E{exp}")
     }
 
@@ -229,6 +229,37 @@ mod tests {
         let p = NumFmt::new('.', None, "USD");
         assert_eq!(p.result(&d("1234.5")), "1234.5");
         assert_eq!(p.number(&d("2.54000000000001")), "2.54");
+    }
+
+    // LongNumbersTest.kt
+    #[test]
+    fn a_long_whole_number_keeps_all_its_digits() {
+        let f = NumFmt::new('.', Some(' '), "EUR");
+        for (v, shown) in [
+            ("121932591483006", "121 932 591 483 006"),
+            ("-121932591483006", "−121 932 591 483 006"),
+            ("1000000000001", "1 000 000 000 001"),
+            ("999999999999999", "999 999 999 999 999"),
+            ("1234567890123.45", "1 234 567 890 123"),
+            // As it was.
+            ("123456789012", "123 456 789 012"),
+            ("123456.7890123", "123 456.789012"),
+            ("0.3333333333333333333", "0.333333333333"),
+            ("99999999999999.98", "100 000 000 000 000"),
+            ("999999999999999.7", "1E15"),
+            ("1234567890987654", "1.234567891E15"),
+            ("-1000000000000001", "−1E15"),
+            ("150000000000000000000", "1.5E20"),
+            ("0", "0"),
+        ] {
+            assert_eq!(f.result(&d(v)), shown, "{v}");
+        }
+        for (v, shown) in [("123456789012", "123 456 789 012"), ("12345678901.23", "12 345 678 901"), ("1234567890.12", "1 234 567 890"), ("0.3333333333333333333", "0.3333333333")] {
+            assert_eq!(f.number(&d(v)), shown, "{v}");
+        }
+        assert_eq!(f.plain(&d("121932591483006")), "121932591483006");
+        // Going on from a long result starts from the same number.
+        assert_eq!(engine::tokens_of(&d("121932591483006")).concat(), "121932591483006");
     }
 
     #[test]

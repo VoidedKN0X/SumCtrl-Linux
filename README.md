@@ -20,8 +20,8 @@ Part of the Ctrl series by VKNXWorks.
 - **Works fully offline.** SumCtrl has no network code at all and never connects to anything. Everything
   stays on your phone
 - **Exact decimal maths:** 0.1 + 0.2 is 0.3, and money sums never pick up rounding noise (34 significant
-  digits inside, like the Android app's `BigDecimal`). Results show 12 significant digits, with scientific
-  notation for very big or very small numbers
+  digits inside, like the Android app's `BigDecimal`). Results show 12 significant digits, and whole
+  numbers of up to 15 digits in full, with scientific notation for very big or very small numbers
 - **Live result** under your sum while you type, proper order of operations, brackets that close
   themselves at the end, and multiplication without a sign (`2π`, `3(4+1)`)
 - **Shop-style percentages:** `200 + 21%` is 242, `200 − 10%` is 180, `50%` is 0.5

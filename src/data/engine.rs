@@ -458,12 +458,23 @@ fn check(x: Dec) -> R<Dec> {
     Ok(x)
 }
 
-/// Rounds a result the way it's shown and reused: 12 significant digits, no trailing zeros.
+/// Up to this many digits before the decimal point a number is written out; above that it's shown as 1.5E20.
+const WRITTEN_OUT: i64 = 15;
+
+/// Rounds a result the way it's shown and reused: see [rounded_to] with 12 digits.
 pub fn rounded(x: &Dec) -> Dec {
+    rounded_to(x, 12)
+}
+
+/// `digits` significant digits, no trailing zeros. But never a digit before the decimal point turned into a 0
+/// as long as the number is written out (up to 15 digits): 121932591483006 isn't 121932591483000.
+pub fn rounded_to(x: &Dec, digits: u32) -> Dec {
     if x.is_zero() {
         return Dec::zero();
     }
-    x.round(12, Round::HalfEven).strip_trailing_zeros()
+    let before = x.precision() - x.scale();
+    let digits = if (i64::from(digits)..=WRITTEN_OUT).contains(&before) { before as u32 } else { digits };
+    x.round(digits, Round::HalfEven).strip_trailing_zeros()
 }
 
 /// The keys that type [x] back in, for continuing from a result. Very long or tiny numbers use

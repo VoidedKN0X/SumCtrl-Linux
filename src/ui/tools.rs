@@ -145,6 +145,11 @@ fn num(s: &str) -> Option<Dec> {
     numfmt::parse(s)
 }
 
+/// A field that may stay empty (then it's 0). None: what stands there is no number, so there's no result.
+fn num_or_zero(s: &str) -> Option<Dec> {
+    if s.trim().is_empty() { Some(Dec::zero()) } else { num(s) }
+}
+
 /// The text state of a form, and what recomputes its results.
 #[derive(Clone, Default)]
 struct Form {
@@ -279,8 +284,8 @@ fn discount_tool(col: &gtk::Box) {
         clear(&out);
         let fmt = NumFmt::current();
         let Some(p) = num(&f2.get("price")) else { return };
-        let fst = num(&f2.get("first")).unwrap_or_else(Dec::zero);
-        let snd = num(&f2.get("second")).unwrap_or_else(Dec::zero);
+        let Some(fst) = num_or_zero(&f2.get("first")) else { return };
+        let Some(snd) = num_or_zero(&f2.get("second")) else { return };
         let d = wm::discount(&p, &fst, &snd);
         let res = results();
         res.append(&result_row(t("You pay"), &fmt.money(&d.final_price), true));
@@ -385,8 +390,8 @@ fn instalments_tool(col: &gtk::Box) {
         let fmt = NumFmt::current();
         let Some(p) = num(&f2.get("price")) else { return };
         let Ok(n) = f2.get("months").parse::<i64>() else { return };
-        let d = num(&f2.get("down")).unwrap_or_else(Dec::zero);
-        let r = num(&f2.get("rate")).unwrap_or_else(Dec::zero);
+        let Some(d) = num_or_zero(&f2.get("down")) else { return };
+        let Some(r) = num_or_zero(&f2.get("rate")) else { return };
         let Some(i) = wm::instalments(&p, &d, n, &r) else {
             out.append(&note_text(&f("The down payment is more than the price, or the months or rate don't work: use 1 to {max} months and a rate that isn't negative.", &[("max", &MAX_LOAN_MONTHS)])));
             return;
@@ -533,7 +538,7 @@ fn tip_tool(col: &gtk::Box) {
         let fmt = NumFmt::current();
         let Some(b) = num(&f2.get("bill")) else { return };
         let Ok(n) = f2.get("people").parse::<i64>() else { return };
-        let p = num(&f2.get("tip")).unwrap_or_else(Dec::zero);
+        let Some(p) = num_or_zero(&f2.get("tip")) else { return };
         let Some(tp) = wm::tip(&b, &p, n) else {
             out.append(&note_text(t("Split between at least 1 person.")));
             return;
@@ -657,7 +662,8 @@ const LOAN_ROWS_FIRST: usize = 24;
 
 /// `wide`: the most characters in each column.
 fn loan_line(cells: &[String; 5], wide: &[usize; 5], header: bool) -> gtk::Box {
-    let r = hbox(6);
+    // (Large amounts fill their column: more room, or two of them read as one number.)
+    let r = hbox(if wide.iter().sum::<usize>() > 45 { 18 } else { 6 });
     r.add_css_class("loan-line");
     if header {
         r.add_css_class("header");
@@ -689,7 +695,7 @@ fn loan_tool(col: &gtk::Box) {
         let fmt = NumFmt::current();
         let Some(a) = num(&f2.get("amount")) else { return };
         let Ok(n) = f2.get("months").parse::<i64>() else { return };
-        let r = num(&f2.get("rate")).unwrap_or_else(Dec::zero);
+        let Some(r) = num_or_zero(&f2.get("rate")) else { return };
         let Some(loan) = wm::loan(&a, &r, n) else {
             out.append(&note_text(&f("Use 1 to {max} months, and an amount and rate that aren't negative.", &[("max", &MAX_LOAN_MONTHS)])));
             return;

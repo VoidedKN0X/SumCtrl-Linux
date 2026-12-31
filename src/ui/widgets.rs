@@ -157,6 +157,11 @@ pub fn large_text() -> bool {
 
 /// Smaller letters when the widest word of `l` is wider than `room`.
 pub fn word_fits(l: &gtk::Label, room: i32) {
+    word_fits_to(l, room, 0.65);
+}
+
+/// [word_fits], down to `least` times the usual size. False: it's still wider than that.
+pub fn word_fits_to(l: &gtk::Label, room: i32, least: f64) -> bool {
     l.set_attributes(None);
     l.set_wrap_mode(gtk::pango::WrapMode::Word);
     let mut scale = 1.0;
@@ -165,12 +170,14 @@ pub fn word_fits(l: &gtk::Label, room: i32) {
         if word <= room || room <= 0 {
             break;
         }
-        scale = f64::max(scale * room as f64 / word as f64 * 0.98, 0.65);
+        scale = f64::max(scale * room as f64 / word as f64 * 0.98, least);
         let small = gtk::pango::AttrList::new();
         small.insert(gtk::pango::AttrFloat::new_scale(scale));
         l.set_attributes(Some(&small));
     }
+    let fits = room <= 0 || l.measure(gtk::Orientation::Horizontal, -1).0 <= room;
     l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    fits
 }
 
 /// The name in the tab bar's pill: smaller letters when the bar, with the icons beside it, would be wider than the window.
@@ -524,6 +531,12 @@ pub fn number_input_max(title: &str, value: &str, suffix: Option<&str>, decimals
     name_fits(&e);
     let last = Rc::new(std::cell::RefCell::new(value.to_string()));
     let on = Rc::new(on);
+    // A text that is no number (yet), like "5-3", is marked: there is no result with it.
+    let mark = |e: &adw::EntryRow| {
+        let t = e.text();
+        if t.is_empty() || crate::data::numfmt::parse(&t).is_some() { e.remove_css_class("error") } else { e.add_css_class("error") }
+    };
+    mark(&e);
     e.connect_changed(move |e| {
         let t = e.text().to_string();
         let ok = t.chars().count() <= max && t.chars().all(|c| c.is_ascii_digit() || (decimals && (c == ',' || c == '.' || c == '-')));
@@ -538,6 +551,7 @@ pub fn number_input_max(title: &str, value: &str, suffix: Option<&str>, decimals
             return;
         }
         last.replace(t.clone());
+        mark(e);
         on(t);
     });
     let lb = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).hexpand(true).build();
@@ -662,7 +676,7 @@ pub fn result_row(label_text: &str, value: &str, emphasis: bool) -> gtk::Box {
 
 /// A filled, rounded button (PillButton).
 pub fn pill_button(text: &str, on: impl Fn() + 'static) -> gtk::Button {
-    let l = gtk::Label::builder().label(text).wrap(true).justify(gtk::Justification::Center).build();
+    let l = gtk::Label::builder().label(text).wrap(true).natural_wrap_mode(gtk::NaturalWrapMode::None).justify(gtk::Justification::Center).build();
     let b = gtk::Button::builder().child(&l).css_classes(["pill-button"]).halign(gtk::Align::Start).build();
     b.connect_clicked(move |_| on());
     b
