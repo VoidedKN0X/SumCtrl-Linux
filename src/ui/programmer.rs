@@ -68,7 +68,8 @@ pub fn page(_win: &Window) -> adw::NavigationPage {
     root.set_margin_start(20);
     root.set_margin_end(20);
     root.set_margin_bottom(16);
-    // The line as typed, and the error if "=" failed.
+    // The line as typed, and the error if "=" failed; below them the value in every base. All of it scrolls: 64 binary
+    // digits at large text pushed the keys off the screen.
     let top = vbox(0);
     top.set_valign(gtk::Align::End);
     let line = gtk::Label::builder().label("0").xalign(1.0).justify(gtk::Justification::Right).wrap(true).wrap_mode(gtk::pango::WrapMode::Char).lines(3).ellipsize(gtk::pango::EllipsizeMode::Start).css_classes(["prog-line"]).build();
@@ -78,7 +79,7 @@ pub fn page(_win: &Window) -> adw::NavigationPage {
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&top).build();
     root.append(&sc);
 
-    // The value in every base; the one you type in is highlighted.
+    // (The base you type in is highlighted.)
     let bases = vbox(0);
     bases.set_margin_top(8);
     bases.set_margin_bottom(8);
@@ -88,7 +89,7 @@ pub fn page(_win: &Window) -> adw::NavigationPage {
         let row = hbox(8);
         row.add_css_class("radix-row");
         row.append(&gtk::Label::builder().label(r.name()).xalign(0.0).css_classes(["radix-name"]).build());
-        let value = gtk::Label::builder().label("—").xalign(1.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::Char).css_classes(["radix-value"]).build();
+        let value = gtk::Label::builder().label("—").xalign(1.0).hexpand(true).justify(gtk::Justification::Right).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["radix-value"]).build();
         if r == Radix::Bin {
             value.add_css_class("bin");
         }
@@ -104,7 +105,7 @@ pub fn page(_win: &Window) -> adw::NavigationPage {
         bases.append(&b);
         rows.push((r, row, value));
     }
-    root.append(&bases);
+    top.append(&bases);
 
     let view = Rc::new(View { state: RefCell::new(ProgState::default()), line, error, rows, digits: RefCell::new(vec![]) });
     view_cell.replace(Some(view.clone()));
@@ -149,7 +150,7 @@ pub fn page(_win: &Window) -> adw::NavigationPage {
     for (r, row) in rows.into_iter().enumerate() {
         let mut c = 0;
         for (b, span) in row {
-            b.set_size_request(-1, 50);
+            b.set_size_request(-1, 52);
             grid.attach(&b, c, r as i32, span, 1);
             c += span;
         }
@@ -157,5 +158,27 @@ pub fn page(_win: &Window) -> adw::NavigationPage {
     root.append(&grid);
     view.update();
     let clamp = adw::Clamp::builder().maximum_size(640).child(&root).build();
-    crate::ui::settings::sub_page(t("Programmer"), "tool-programmer", &clamp)
+    // On its side there is no room for the keys below the values (only the values were on the screen): beside them.
+    let bin = adw::BreakpointBin::builder().width_request(280).height_request(200).child(&clamp).build();
+    let low = adw::Breakpoint::new(adw::BreakpointCondition::new_and(
+        adw::BreakpointCondition::new_ratio(adw::BreakpointConditionRatioType::MinAspectRatio, 5, 4),
+        adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MaxHeight, 520., adw::LengthUnit::Px),
+    ));
+    low.add_setter(&root, "orientation", Some(&gtk::Orientation::Horizontal.to_value()));
+    low.add_setter(&root, "spacing", Some(&16i32.to_value()));
+    low.add_setter(&root, "homogeneous", Some(&true.to_value()));
+    low.add_setter(&root, "margin-bottom", Some(&8i32.to_value()));
+    low.add_setter(&grid, "row-spacing", Some(&3i32.to_value()));
+    if crate::ui::widgets::large_text() {
+        // (All six rows of keys fit then.)
+        low.add_setter(&grid, "css-classes", Some(&["prog-low"].to_value()));
+    }
+    low.add_setter(&clamp, "maximum-size", Some(&1100i32.to_value()));
+    let mut key = grid.first_child();
+    while let Some(k) = key {
+        low.add_setter(&k, "height-request", Some(&30i32.to_value()));
+        key = k.next_sibling();
+    }
+    bin.add_breakpoint(low);
+    crate::ui::settings::sub_page(t("Programmer"), "tool-programmer", &bin)
 }
