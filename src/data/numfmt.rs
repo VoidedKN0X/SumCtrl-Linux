@@ -104,7 +104,7 @@ impl NumFmt {
         if r.scale() < 0 {
             r = r.set_scale(0, Round::HalfUp);
         }
-        format!("{} %", self.grouped(&r.to_plain_string()))
+        format!("{}\u{a0}%", self.grouped(&r.to_plain_string()))
     }
 
     fn scientific(&self, r: &Dec, exp: i64) -> String {
@@ -224,8 +224,8 @@ mod tests {
         assert_eq!(f.result(&d("1E20")), "1E20");
         assert_eq!(f.result(&d("0.0000000001234")), "1,234E-10");
         assert_eq!(f.money(&d("1234.005")), "€ 1\u{202F}234,01");
-        assert_eq!(f.percent(&d("12.5")), "12,5 %");
-        assert_eq!(f.percent(&d("20.00")), "20 %");
+        assert_eq!(f.percent(&d("12.5")), "12,5\u{a0}%");
+        assert_eq!(f.percent(&d("20.00")), "20\u{a0}%");
         let p = NumFmt::new('.', None, "USD");
         assert_eq!(p.result(&d("1234.5")), "1234.5");
         assert_eq!(p.number(&d("2.54000000000001")), "2.54");

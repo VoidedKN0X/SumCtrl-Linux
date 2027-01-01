@@ -71,11 +71,11 @@ impl Tool {
     }
     fn subtitle(self) -> &'static str {
         match self {
-            Tool::Vat => t("Add or remove VAT: 21 %, 12 %, 6 % or your own rate"),
+            Tool::Vat => t("Add or remove VAT: 21\u{a0}%, 12\u{a0}%, 6\u{a0}% or your own rate"),
             Tool::Discount => t("Sale price and what you save, with an extra discount on top"),
             Tool::Margin => t("Profit, margin and markup from cost and price"),
             Tool::Instalments => t("Monthly payment, total and interest for paying in parts"),
-            Tool::Percent => t("X % of Y, what percent, and percentage change"),
+            Tool::Percent => t("X\u{a0}% of Y, what percent, and percentage change"),
             Tool::Statistics => t("Average, median, sum and spread of a list of numbers"),
             Tool::Tip => t("Add a tip and split the bill between people"),
             Tool::Dates => t("Days, weeks, months and workdays between two dates"),
@@ -195,7 +195,7 @@ impl Form {
     }
     /// Chips that fill field [k] (and follow what's typed there).
     fn chips(&self, k: &'static str, field: &gtk::ListBox, options: &[&str], with_percent: bool) -> gtk::ScrolledWindow {
-        let opts: Vec<(String, String)> = options.iter().map(|o| (o.to_string(), if with_percent { format!("{o} %") } else { o.to_string() })).collect();
+        let opts: Vec<(String, String)> = options.iter().map(|o| (o.to_string(), if with_percent { format!("{o}\u{a0}%") } else { o.to_string() })).collect();
         let entry = entry_of(field);
         let cur = self.get(k);
         let (sc, set) = choice_chips(opts, Some(cur), move |v: String| {
@@ -249,7 +249,7 @@ fn vat_tool(col: &gtk::Box) {
     col.append(&rate);
     let out = vbox(0);
     col.append(&out);
-    col.append(&note_text(t("Belgium: 21 % standard, 12 % and 6 % reduced. The rate you start with is set in Settings.")));
+    col.append(&note_text(t("Belgium: 21\u{a0}% standard, 12\u{a0}% and 6\u{a0}% reduced. The rate you start with is set in Settings.")));
     let f2 = form.clone();
     form.on(col, move || {
         clear(&out);
@@ -278,7 +278,7 @@ fn discount_tool(col: &gtk::Box) {
     col.append(&form.input("second", t("Extra discount on top"), Some("%"), true, Some("0")));
     let out = vbox(0);
     col.append(&out);
-    col.append(&note_text(t("An extra discount is taken off the already reduced price, so 20 % + 10 % is 28 % off, not 30 %.")));
+    col.append(&note_text(t("An extra discount is taken off the already reduced price, so 20\u{a0}% + 10\u{a0}% is 28\u{a0}% off, not 30\u{a0}%.")));
     let f2 = form.clone();
     form.on(col, move || {
         clear(&out);
@@ -355,7 +355,7 @@ fn margin_tool(col: &gtk::Box) {
             MarginMode::Markup => Some(wm::price_for_markup(&c, &x)),
         };
         let Some(m) = m else {
-            out.append(&note_text(t("A margin of 100 % or more isn't possible: the profit can't be the whole price.")));
+            out.append(&note_text(t("A margin of 100\u{a0}% or more isn't possible: the profit can't be the whole price.")));
             return;
         };
         let res = results();
@@ -383,7 +383,7 @@ fn instalments_tool(col: &gtk::Box) {
     col.append(&form.input("rate", t("Yearly interest rate"), Some("%"), true, None));
     let out = vbox(0);
     col.append(&out);
-    col.append(&note_text(t("Fixed monthly payments with the yearly rate split over 12 months. 0 % divides the amount evenly. A lender's offer can differ because of fees and how it rounds.")));
+    col.append(&note_text(t("Fixed monthly payments with the yearly rate split over 12 months. 0\u{a0}% divides the amount evenly. A lender's offer can differ because of fees and how it rounds.")));
     let f2 = form.clone();
     form.on(col, move || {
         clear(&out);
@@ -428,7 +428,7 @@ fn percent_card(form: &Form, title: &str, a: (&'static str, &str, Option<&str>),
 
 fn percent_tool(col: &gtk::Box) {
     let form = Form::default();
-    let (c1, r1) = percent_card(&form, t("X % of Y"), ("a1", t("Percent"), Some("%")), ("b1", t("Of")));
+    let (c1, r1) = percent_card(&form, t("X\u{a0}% of Y"), ("a1", t("Percent"), Some("%")), ("b1", t("Of")));
     let (c2, r2) = percent_card(&form, t("X is what % of Y"), ("a2", t("Part"), None), ("b2", t("Whole")));
     let (c3, r3) = percent_card(&form, t("Change from X to Y"), ("a3", t("From"), None), ("b3", t("To")));
     col.append(&c1);

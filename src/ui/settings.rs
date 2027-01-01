@@ -120,7 +120,7 @@ fn build(win: &Window, col: &gtk::Box) {
     g.add(&choice(win, t("Decimal separator"), "sumctrl-straighten-symbolic", DecimalSeparator::ALL.iter().map(|d| (*d, separator_label(*d).to_string())).collect(), s.decimal_separator, None, |d| set(|s| s.decimal_separator = d)));
     g.add(&switch_row(t("Group thousands"), Some(t("Show 1 234 567 instead of 1234567")), Some("sumctrl-list-numbered-symbolic"), s.group_thousands, |on| set(|s| s.group_thousands = on)));
     g.add(&choice(win, t("Currency"), "sumctrl-payments-symbolic", CURRENCIES.iter().map(|c| (c.to_string(), currency_label(c))).collect(), s.currency.clone(), Some(s.currency.clone()), |c| set(|s| s.currency = c.clone())));
-    g.add(&choice(win, t("VAT rate to start with"), "sumctrl-percent-symbolic", ["21", "12", "6", "0", "20", "19", "10", "5"].iter().map(|r| (r.to_string(), format!("{r} %"))).collect(), s.vat_rate.clone(), Some(format!("{} %", s.vat_rate)), |r| set(|s| s.vat_rate = r.clone())));
+    g.add(&choice(win, t("VAT rate to start with"), "sumctrl-percent-symbolic", ["21", "12", "6", "0", "20", "19", "10", "5"].iter().map(|r| (r.to_string(), format!("{r}\u{a0}%"))).collect(), s.vat_rate.clone(), Some(format!("{}\u{a0}%", s.vat_rate)), |r| set(|s| s.vat_rate = r.clone())));
     col.append(&g);
 
     backup_group(win, col);
