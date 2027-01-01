@@ -4,6 +4,16 @@ What changed in each release of SumCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.SumCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2027-01-01)
+
+**Tools**
+- A number copied with its unit can be pasted into a field: "12,5 %" in a percentage, "1 234,50 €" in an amount. Before, the field refused it
+
+**Calculator**
+- With the phone on its side, the room for the sum was counted a little too small
+
+Seen on a PC with the phone's system: "12,5 %" pasted and "7,5 %" typed in the VAT tool; the calculator on its side with five sums, in normal and larger text; 10 pages in German and French on a screen of 360 points; 400 starts. On a Fairphone 6: the update from the version before with a PIN, a wrong and the right PIN, and five locked starts. Not seen on the phone itself: the changed fields
+
 ## v1.0.25 (2027-01-01)
 
 **A number and its % stay together.** In texts and results the percent sign no longer moves to the next line on its own.
