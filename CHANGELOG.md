@@ -8,8 +8,6 @@ This file follows the release list in the app's AppStream metadata (`data/com.vk
 
 **A number and its % stay together.** In texts and results the percent sign no longer moves to the next line on its own.
 
-**Settings saved for the first time are always kept.** Rarely, a file that was read at the very moment it was first saved counted as unreadable until the next start. That was found in a test, never seen in the app.
-
 Seen on a PC with the phone's system: 10 pages in German and French on a screen of 360 points, also with larger text; starting with the app lock's file cut short, missing and damaged: SumCtrl stayed locked; 400 starts, half of them on one processor core and half of them with the app lock on. On a Fairphone 6: the update from the version before with a PIN, a wrong and the right PIN, and five locked starts.
 
 ## v1.0.24 (2026-12-31)
