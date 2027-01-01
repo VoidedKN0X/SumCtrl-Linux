@@ -536,6 +536,7 @@ impl CalcView {
         }
         // (The measured height has the margin below in it.)
         let room = h;
+        // (The room for the text. The display is asked with its two margins.)
         let width = w - self.0.pad.width_request() - 80;
         // Does the sum fit in its four lines at this size?
         let label = self.0.readout.label();
@@ -550,7 +551,7 @@ impl CalcView {
         };
         let mut last = 1.0;
         for scale in [0.85, 0.7, 0.6, 0.5] {
-            if whole(last) && self.0.display.measure(gtk::Orientation::Vertical, width).0 <= room {
+            if whole(last) && self.0.display.measure(gtk::Orientation::Vertical, width + 40).0 <= room {
                 break;
             }
             last = scale;

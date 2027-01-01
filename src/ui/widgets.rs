@@ -511,6 +511,19 @@ pub fn ctrl_card(flush: bool) -> gtk::Box {
     b
 }
 
+/// What a number field keeps of [t]: a copied "12,5 %" in a % field or "1 234,50 €" in a € field is
+/// the number in it. None when there is anything else in it, and the field stays as it was.
+fn number_typed(t: &str, suffix: Option<&str>, decimals: bool) -> Option<String> {
+    let sign = |c: char| if c == '−' { '-' } else { c };
+    let t = t.trim();
+    let t = match suffix {
+        Some(s) => t.strip_suffix(s).or_else(|| t.strip_prefix(s)).unwrap_or(t),
+        None => t,
+    };
+    let kept: String = t.chars().filter(|c| !c.is_whitespace()).map(sign).collect();
+    kept.chars().all(|c| c.is_ascii_digit() || (decimals && matches!(c, ',' | '.' | '-'))).then_some(kept)
+}
+
 /// A number field (NumberInput): a label, an optional suffix (€, %), and only digits, "," "." and
 /// "-" (or only digits without [decimals]), at most 14 characters. [on] gets every valid change.
 pub fn number_input(title: &str, value: &str, suffix: Option<&str>, decimals: bool, placeholder: Option<&str>, on: impl Fn(String) + 'static) -> gtk::ListBox {
@@ -531,6 +544,7 @@ pub fn number_input_max(title: &str, value: &str, suffix: Option<&str>, decimals
     name_fits(&e);
     let last = Rc::new(std::cell::RefCell::new(value.to_string()));
     let on = Rc::new(on);
+    let unit = suffix.map(str::to_string);
     // A text that is no number (yet), like "5-3", is marked: there is no result with it.
     let mark = |e: &adw::EntryRow| {
         let t = e.text();
@@ -539,8 +553,15 @@ pub fn number_input_max(title: &str, value: &str, suffix: Option<&str>, decimals
     mark(&e);
     e.connect_changed(move |e| {
         let t = e.text().to_string();
-        let ok = t.chars().count() <= max && t.chars().all(|c| c.is_ascii_digit() || (decimals && (c == ',' || c == '.' || c == '-')));
-        if !ok {
+        let kept = number_typed(&t, unit.as_deref(), decimals).filter(|k| k.chars().count() <= max);
+        if let Some(k) = kept.as_ref().filter(|k| **k != t && **k != *last.borrow()) {
+            // (Comes back here with the bare number.)
+            let before = t.chars().take(e.position().max(0) as usize).filter(|c| c.is_ascii_digit() || matches!(c, ',' | '.' | '-' | '−')).count();
+            e.set_text(k);
+            e.set_position(before as i32);
+            return;
+        }
+        if kept.as_ref() != Some(&t) {
             let prev = last.borrow().clone();
             let pos = e.position();
             e.set_text(&prev);
@@ -591,6 +612,29 @@ fn name_fits(e: &adw::EntryRow) {
                 }
             });
         });
+    }
+}
+
+#[cfg(test)]
+mod number_tests {
+    use super::number_typed;
+
+    #[test]
+    fn a_copied_number_loses_its_unit() {
+        let n = |t: &str, s: &str| number_typed(t, Some(s), true);
+        assert_eq!(n("12,5 %", "%").as_deref(), Some("12,5"));
+        assert_eq!(n("12,5\u{a0}%", "%").as_deref(), Some("12,5"));
+        assert_eq!(n("1\u{202f}234,50 €", "€").as_deref(), Some("1234,50"));
+        assert_eq!(n("€ −3.20", "€").as_deref(), Some("-3.20"));
+        assert_eq!(n("12,5", "%").as_deref(), Some("12,5"));
+        assert_eq!(n("", "%").as_deref(), Some(""));
+        // Another unit, letters and sums are not taken.
+        for t in ["12 €", "12a", "5+3", "12 %%", "1e5"] {
+            assert_eq!(n(t, "%"), None, "{t}");
+        }
+        assert_eq!(number_typed("12 %", None, true), None);
+        assert_eq!(number_typed("1 200", None, false).as_deref(), Some("1200"));
+        assert_eq!(number_typed("1,5", None, false), None);
     }
 }
 
