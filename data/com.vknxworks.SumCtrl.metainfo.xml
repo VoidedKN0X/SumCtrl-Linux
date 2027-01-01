@@ -91,6 +91,9 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.25" date="2027-01-01">
+      <url type="details">https://github.com/VoidedKN0X/SumCtrl-Linux/releases/tag/v1.0.25</url>
+    </release>
     <release version="1.0.24" date="2026-12-31">
       <description>
         <p>The programmer calculator can be used with the phone on its side. There only the values were on the screen and none of the keys. The keys now stand beside the values.</p>
