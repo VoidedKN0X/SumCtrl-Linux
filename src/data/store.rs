@@ -365,6 +365,12 @@ mod tests {
     fn words(w: &[&str]) -> Words {
         Words(w.iter().map(|x| x.to_string()).collect())
     }
+    /// [Store::erase] also removes the unfinished files of the other stores in the folder, as "Forgot PIN?" should:
+    /// one test at a time.
+    fn alone() -> std::sync::MutexGuard<'static, ()> {
+        static ONE: Mutex<()> = Mutex::new(());
+        ONE.lock().unwrap_or_else(|e| e.into_inner())
+    }
     /// A list put aside, as it comes back.
     fn aside(s: &Store<Words>, w: &Words) -> Vec<(PathBuf, Words)> {
         let f = dir().join(format!("{}.unreadable", s.file));
@@ -392,6 +398,7 @@ mod tests {
 
     #[test]
     fn a_change_while_a_list_comes_back_loses_neither() {
+        let _one = alone();
         static S: Store<Words> = Store::new("test-both.json", Event::History);
         let back = aside(&S, &words(&["old"]));
         let (started, wait) = std::sync::mpsc::channel();
@@ -420,6 +427,7 @@ mod tests {
 
     #[test]
     fn cleared_while_a_list_comes_back_stays_empty() {
+        let _one = alone();
         static S: Store<Words> = Store::new("test-clear.json", Event::History);
         let back = aside(&S, &words(&["old"]));
         S.with(|i| i.value = words(&["now"]));
@@ -443,6 +451,7 @@ mod tests {
 
     #[test]
     fn cleared_before_it_was_read_stays_empty() {
+        let _one = alone();
         static S: Store<Words> = Store::new("test-unread.json", Event::History);
         assert!(S.write(&words(&["old"])));
         S.clear();
